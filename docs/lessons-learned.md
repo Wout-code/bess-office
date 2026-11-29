@@ -1,0 +1,1 @@
+- dat documentatie aanpassen op nieuwe aanames of berekeningen best goed moet opletten dat de documentatie ook echt aangepast word. 

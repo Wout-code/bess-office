@@ -10,20 +10,17 @@ wheels/
 .venv
 
 # Personal notes, not for the repo
-z.Cheatsheet.md
+
 z.TODO.md
-z.Roadmap.md
-z.Eindproduct.md
-z.NASLAGWERK.md
 0.2-load-exploration.md
 dispatch_sim.md
-CONTEXT.md
+
 CLAUDE.md
 
 # Internal planning/notes, not public
-ROADMAP.md
+
 insights.md
-scope.md
+
 
 # Context dump script and its output
 dump_context.py

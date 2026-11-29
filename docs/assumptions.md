@@ -186,7 +186,9 @@ Both models are costed with the same formula (`compute_financial_metrics` in
 `main.py`), which matches the LP objective.
 
 - **NET-2** — Peak reduction only targets import peaks, not export peaks.
-- **NET-3** — Unlimited feed-in: no export limit or curtailment.
+- **NET-3** — No limit on the grid connection: no import or export limit,
+  and no curtailment. In the LP only the monthly peak tariff (NET-4) makes
+  high import expensive; there is no hard limit.
 - **NET-4** — Monthly peak tariff: each month, the highest quarter-hour import
   is billed per kW. Each model handles it differently:
   - LP: one peak variable per calendar month; with perfect foresight it picks
@@ -221,6 +223,15 @@ Both models are costed with the same formula (`compute_financial_metrics` in
   it, up to 136 kW, falls in this category.
   - Only the monthly peak is modeled. The GTV is treated as a fixed cost;
     exceeding it, which raises the GTV for the whole year, is not modeled.
+    Treating the GTV as a fixed cost is safe for 2023. Without a battery, the
+    building already imports up to 96.5 kW, so its GTV must be at least that
+    high. With a battery, neither model imports more than that:
+    - The RBC can never import more than it would without a battery, unless
+      its threshold is higher. Grid charging only fills the room below the
+      threshold (rule 3, ARCH-3).
+    - The LP's highest import in 2023 is 84.6 kW. This follows from the 2023
+      data and is not guaranteed: the LP has no import limit (NET-3), so in
+      another year it could import more.
   - Because the GTV is not modeled, savings from a lower annual peak are
     missing. This matters most for the RBC: in the base case it lowers the
     annual peak from 96.5 to 72 kW (LP: 84.6 kW). At €3.74/kW/month, a
