@@ -225,7 +225,8 @@ Both models are costed with the same formula (`compute_financial_metrics` in
     missing. This matters most for the RBC: in the base case it lowers the
     annual peak from 96.5 to 72 kW (LP: 84.6 kW). At €3.74/kW/month, a
     contracted capacity lowered by that much would be worth roughly
-    €1,200/year (RBC) and €700/year (LP), more than the RBC's modeled savings.
+    €1,100/year (RBC) and €530/year (LP), more than the RBC's modeled savings:
+    (96.5 − 72) kW × €3.74 × 12 ≈ €1,100; (96.5 − 84.6) kW × €3.74 × 12 ≈ €530.
     In practice a safety margin would be kept.
   - The fixed charges (transport standing charge €36.75/month, connection
     charge €22.09/month) are paid in every scenario, so they do not change the

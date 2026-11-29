@@ -120,7 +120,7 @@ Battery wear (€0.04/kWh discharged) is counted as a separate cost component; s
   itself is not modeled (BAT-3).
 - **GTV not modeled:** a lower annual peak would allow a smaller contracted capacity, which is
   not counted. This undervalues the RBC most: in the base case it lowers the annual peak from
-  96.5 to 72 kW (LP: 84.6 kW), worth roughly €1,200/year (RBC) and €700/year (LP) at the GTV
+  96.5 to 72 kW (LP: 84.6 kW), worth roughly €1,100/year (RBC) and €530/year (LP) at the GTV
   tariff, before a safety margin (NET-8).
 - **One price year, in-sample:** not tested whether other years turn out higher or lower (NET-4).
 - **Smoothed consumption profile:** an average of many buildings, so the value of peak reduction
