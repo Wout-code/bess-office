@@ -14,7 +14,7 @@ large-consumer grid connection (grootverbruik). At quarter-hour resolution over 
 - **LP**: linear optimization (Pyomo + HiGHS) that minimizes all cost components simultaneously.
 
 The inputs are public data: PVGIS (simulated PV), ENTSO-E (actual day-ahead prices NL) and the Liander
-standard profile for large-consumer offices (consumption). Every assumption has an ID in [`ASSUMPTIONS.md`](ASSUMPTIONS.md).
+standard profile for large-consumer offices (consumption). Every assumption has an ID in [`assumptions.md`](docs/assumptions.md).
 
 ## Reference case
 
@@ -173,4 +173,4 @@ The key open question: how much of the €5,304 remains without perfect knowledg
 
 ## How this project was built
 
-The problem definition, the reference case, the choice of RBC vs. LP, the degradation sensitivity and the interpretation of the results are my own. I used Claude Code as a programming assistant for part of the implementation, tests and documentation. I have checked every modeling choice and assumption (see ASSUMPTIONS.md) myself and can justify them.
+The problem definition, the reference case, the choice of RBC vs. LP, the degradation sensitivity and the interpretation of the results are my own. I used Claude Code as a programming assistant for part of the implementation, tests and documentation. I have checked every modeling choice and assumption (see [assumptions.md](docs/assumptions.md)) myself and can justify them.

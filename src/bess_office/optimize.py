@@ -3,7 +3,7 @@
 Same physical battery model and input format as dispatch_sim.py, but
 decides charge/discharge by solving a single linear program over the
 full horizon at once, instead of applying reactive priority rules.
-Differences from the rule-based model (see ASSUMPTIONS.md): grid charging
+Differences from the rule-based model (see assumptions.md): grid charging
 is free, the solver decides (ARCH-3); the monthly peaks are optimized
 per month instead of following one fixed threshold (NET-4); costs sit
 inside the objective (ARCH-4); and the horizon is a perfect forecast
@@ -23,7 +23,7 @@ with a richer cost function, not a multi-objective optimization.
 Solver: HiGHS via highspy, installed by `uv sync` like the other dependencies.
 """
 
-# Known simplifications in this file (see ASSUMPTIONS.md):
+# Known simplifications in this file (see assumptions.md):
 # - BAT-1: symmetric power, power_kw is used for both directions.
 # - BAT-3: no physical degradation -- capacity and efficiency stay constant.
 #   Wear is priced as a cost per kWh discharged instead (BAT-10), so the
@@ -66,7 +66,7 @@ def run_lp_dispatch(
         Day-ahead prices, same index as pv_kwh/load_kwh.
     battery : BatteryConfig
         Same battery model as dispatch_sim.py. power_kw is used for both
-        charging and discharging (BAT-1, see ASSUMPTIONS.md).
+        charging and discharging (BAT-1, see assumptions.md).
         degradation_cost_eur_per_kwh: EUR per kWh discharged (BAT-10).
     grid_tariff : GridTariffConfig
         Components used here (see config.py docstring for the full
@@ -109,7 +109,7 @@ def run_lp_dispatch(
     load = load_kwh.to_numpy()
 
     # Calendar month per timestep, for the monthly peak constraint. timestamps
-    # are already tz-aware Europe/Amsterdam (see ASSUMPTIONS.md DATA-1), so this
+    # are already tz-aware Europe/Amsterdam (see assumptions.md DATA-1), so this
     # follows local clock time, not UTC -- consistent with how the tariff is
     # billed in reality.
     months = pd.Series(timestamps).dt.tz_localize(None).dt.to_period("M").astype(str)
@@ -138,7 +138,7 @@ def run_lp_dispatch(
 
     def soc_rule(m, t):
         prev_soc = initial_soc if t == 0 else m.soc[t - 1]
-        # charging loss occurs only when charging (ASSUMPTIONS.md BAT-2)
+        # charging loss occurs only when charging (assumptions.md BAT-2)
         return m.soc[t] == prev_soc + m.charge[t] * battery.round_trip_efficiency - m.discharge[t]
 
     model.soc_dynamics = pyo.Constraint(model.T, rule=soc_rule)

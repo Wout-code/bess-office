@@ -16,7 +16,7 @@ Three rules, applied each timestep:
    the next peak.
 
 The rules never look at prices (ARCH-1) or ahead in time (TIME-1). Battery
-model as in ASSUMPTIONS.md: one power limit for both directions (BAT-1),
+model as in assumptions.md: one power limit for both directions (BAT-1),
 losses on charging only (BAT-2), SoC between min and max.
 """
 

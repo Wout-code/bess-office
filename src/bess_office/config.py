@@ -4,7 +4,7 @@ from pathlib import Path
 
 @dataclass
 class BatteryConfig:
-    # Boltainer BOLT-241 (LFP), see ASSUMPTIONS.md DATA-9. 241 kWh; power
+    # Boltainer BOLT-241 (LFP), see assumptions.md DATA-9. 241 kWh; power
     # options 49/60/99/120 kW, 99 kW chosen to match the 99.4 kW peak.
     capacity_kwh: float = 241.0
     power_kw: float = 99.0

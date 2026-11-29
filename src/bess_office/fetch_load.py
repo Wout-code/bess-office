@@ -11,7 +11,7 @@ Verified file structure:
 - 35,040 rows = 365 days x 96 quarter-hours (complete year, no gaps)
 - WAARDE is relative/normalized, observed range ~0.31-0.90 (not absolute kWh)
 
-NOTE on what this profile actually is (see ASSUMPTIONS.md DATA-6): this is one
+NOTE on what this profile actually is (see assumptions.md DATA-6): this is one
 of Liander's own "K&O" standard profiles, built from real large-consumer
 (grootverbruik) telemetry and used by Liander itself to size new large-consumer
 connections without their own history yet. It is a normalized shape: the
@@ -128,7 +128,7 @@ def get_load_profile(peak_kwh_per_quarter: float) -> pd.Series:
 
 
 if __name__ == "__main__":
-    # Sanity check against ASSUMPTIONS.md DATA-8: should give a profile sum of
+    # Sanity check against assumptions.md DATA-8: should give a profile sum of
     # 20,824.42, a peak of 24.85 kWh per quarter-hour and 99.4 kW.
     from bess_office.config import CONFIG
 
