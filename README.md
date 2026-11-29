@@ -1,5 +1,8 @@
 # bess-office
 
+> **Status: v1.** Dispatch with perfect foresight, so the LP savings are an upper bound.
+> Next V2: rolling-horizon optimization with forecasts (see [Roadmap](#roadmap)).
+
 **Same battery, different control: with battery wear priced in, rule-based peak shaving saves
 €461/year, while optimization saves up to €5,304 (upper bound), mostly by shifting energy to
 cheaper hours.**
@@ -157,17 +160,23 @@ uv run pytest
 
 `main.py` takes about 2 minutes. The plots open in a window; close them to let the script finish.
 
-## Next steps
+## Roadmap
 
-The key open question: how much of the €5,304 remains without perfect knowledge of the future?
+The open question: How much of the €5,304 remains without perfect knowledge of the future?
 
-- **Rolling-horizon optimization:** optimize daily over 24–48 hours using forecasts.
-- **Sensitivity to noise:** savings under increasing errors in price, PV and consumption forecasts.
-- **GTV and congestion:** the value of a smaller grid connection.
+**v2: realistic information**
 - **Price-aware RBC:** a rule that also charges in cheap and discharges in expensive hours, as a
   fairer baseline for the LP.
-- **Payback:** investment cost (installed), payback period with and without subsidies (e.g. Flex-e).
-- **More years:** other price years, RBC threshold out-of-sample.
+- **Rolling-horizon optimization:** re-optimize daily after the day-ahead prices are published,
+  up to the end of the next day. Prices in that window are known; PV and consumption are forecast
+  (e.g. same quarter last week for load).
+- **Forecast sensitivity:** how much of the savings remain as the PV and consumption forecasts get worse.
+- **Payback:** installed investment cost and payback period.
+
+**Later**
+- **More years:** test on other price years. The RBC threshold (72 kW) is now chosen and evaluated
+  on the same year (2023), which flatters the RBC; choosing it on one year and testing it on
+  another shows how well a fixed threshold holds up.
 - **Real building data:** replace the averaged standard profile with the measured consumption of a
   single building, to test whether the value of peak reduction is underestimated (DATA-7).
 
