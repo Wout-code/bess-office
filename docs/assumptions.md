@@ -289,13 +289,12 @@ Both models are costed with the same formula (`compute_financial_metrics` in
   financial layer.
 - **BAT-8** — Simultaneous charging and discharging is not excluded. Excluding
   it requires binary variables, which would turn the LP into a MILP: much
-  slower over 35,040 quarter-hours, and without a guaranteed global optimum in
+  slower over ~35,000 quarter-hours, and without a guaranteed global optimum in
   practical time.
-  - Why it happens: wasting energy through charging losses earns money when
-    the price is negative enough to outweigh the transport tariff, energy tax
-    and degradation cost of the extra cycling. With free wear this happens at
-    many negative prices; with the base-case wear cost only at strongly
-    negative prices, which is why the count drops from 398 to 16 quarter-hours.
+  - Why it happens: at strongly negative prices, when the battery is full and
+    PV cannot be curtailed (NET-3), destroying energy through charging losses
+    is cheaper than exporting it. A higher wear cost makes this rarer, which is
+    why the count drops from 398 (free wear) to 16 quarter-hours (base case).
   - Checked (2023 data, scripts/check_bat8.py), base case (€0.04/kWh,
     BAT-10): 16 of 35,032 quarter-hours, all at a negative price
     (1,256 quarter-hours < 0). 15 kWh is lost, at most ~€8/year even at the
