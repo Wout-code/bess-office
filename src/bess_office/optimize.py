@@ -26,12 +26,9 @@ Solver: HiGHS via highspy, installed by `uv sync` like the other dependencies.
 # Known simplifications in this file (see assumptions.md):
 # - BAT-1: symmetric power, power_kw is used for both directions.
 # - BAT-3: no physical degradation -- capacity and efficiency stay constant.
-#   Wear is priced as a cost per kWh discharged instead (BAT-10), so the
-#   solver weighs it against charging losses and grid costs when cycling.
+#   Wear is priced as a cost per kWh discharged instead (BAT-10).
 # - BAT-4: no minimum on/off time, the battery can switch every quarter-hour.
-# - BAT-8: simultaneous charging/discharging is not excluded; it happens only
-#   at negative prices and costs at most ~EUR 8/year in the base case (~EUR 270
-#   with free wear), so it is accepted.
+# - BAT-8: simultaneous charging/discharging is not excluded (no binaries).
 # - NET-8: the GTV/annual-exceedance component is not modeled, only the
 #   monthly peak.
 
@@ -54,39 +51,42 @@ def run_lp_dispatch(
     horizon, minimizing total cost (energy + transport + energy tax +
     degradation + monthly peak).
 
+    The battery starts at initial_soc_fraction and must end the horizon at
+    least that full (BAT-9). The monthly peak is taken per calendar month in
+    local time (NET-4, DATA-1).
+
     Parameters
     ----------
     pv_kwh, load_kwh : pd.Series
-        Same units/index requirements as dispatch_sim.py's
-        run_baseline_dispatch -- energy in kWh per timestep. These are
-        FIXED inputs, not decision variables: the LP never reshapes
-        load or PV, it only decides charge/discharge/import/export
-        around them.
+        Energy in kWh per timestep, same index. These are FIXED inputs, not
+        decision variables: the LP never reshapes load or PV, it only
+        decides charge/discharge/import/export around them.
     prices_eur_mwh : pd.Series
-        Day-ahead prices, same index as pv_kwh/load_kwh.
+        Day-ahead prices in EUR/MWh, same index as pv_kwh/load_kwh.
     battery : BatteryConfig
         Same battery model as dispatch_sim.py. power_kw is used for both
-        charging and discharging (BAT-1, see assumptions.md).
-        degradation_cost_eur_per_kwh: EUR per kWh discharged (BAT-10).
+        charging and discharging (BAT-1); degradation_cost_eur_per_kwh is
+        charged per kWh discharged (BAT-10).
     grid_tariff : GridTariffConfig
-        Components used here (see config.py docstring for the full
-        picture and what is deliberately left out):
-        - transport_tariff_eur_per_kwh: EUR per kWh of grid import.
-        - energy_tax_eur_per_kwh: EUR per kWh of grid import (NET-5).
-        - monthly_peak_tariff_eur_per_kw: EUR per kW of the highest
-          import in a calendar month, charged separately per month
-          (Liander's "kW max. mnd" component). The GTV/annual-contract
-          component is NOT modeled here.
-        transport_tariff_eur_per_kwh and monthly_peak_tariff_eur_per_kw
-        must be set (not None).
+        Uses transport_tariff_eur_per_kwh, energy_tax_eur_per_kwh and
+        monthly_peak_tariff_eur_per_kw; see GridTariffConfig.
     timestep_hours : float
-        Length of each timestep, e.g. 0.25 for quarter-hour data.
+        Length of each timestep in hours, e.g. 0.25 for quarter-hour data.
 
     Returns
     -------
     pd.DataFrame
-        Same columns as run_baseline_dispatch's output, for direct
-        comparison in main.py.
+        One row per timestep, in kWh per timestep: pv_kwh, load_kwh,
+        soc_kwh (end of step), charge_kwh, discharge_kwh, grid_import_kwh,
+        grid_export_kwh. Same columns as run_baseline_dispatch.
+
+    Raises
+    ------
+    ValueError
+        If the three input series do not share the same index, or if
+        transport_tariff_eur_per_kwh or monthly_peak_tariff_eur_per_kw is None.
+    RuntimeError
+        If the solver does not return an optimal solution.
     """
     if not (pv_kwh.index.equals(load_kwh.index) and pv_kwh.index.equals(prices_eur_mwh.index)):
         raise ValueError(
@@ -94,13 +94,13 @@ def run_lp_dispatch(
         )
     if grid_tariff.transport_tariff_eur_per_kwh is None:
         raise ValueError(
-            "grid_tariff.transport_tariff_eur_per_kwh is still None "
-            "-- fill in a real tariff (see config.py TODO) before running the LP."
+            "grid_tariff.transport_tariff_eur_per_kwh is None "
+            "-- set it in GridTariffConfig before running the LP."
         )
     if grid_tariff.monthly_peak_tariff_eur_per_kw is None:
         raise ValueError(
-            "grid_tariff.monthly_peak_tariff_eur_per_kw is still None "
-            "-- fill in a real tariff (see config.py TODO) before running the LP."
+            "grid_tariff.monthly_peak_tariff_eur_per_kw is None "
+            "-- set it in GridTariffConfig before running the LP."
         )
 
     timestamps = list(pv_kwh.index)
@@ -109,9 +109,8 @@ def run_lp_dispatch(
     load = load_kwh.to_numpy()
 
     # Calendar month per timestep, for the monthly peak constraint. timestamps
-    # are already tz-aware Europe/Amsterdam (see assumptions.md DATA-1), so this
-    # follows local clock time, not UTC -- consistent with how the tariff is
-    # billed in reality.
+    # are tz-aware Europe/Amsterdam, so this follows local clock time, not UTC
+    # (DATA-1).
     months = pd.Series(timestamps).dt.tz_localize(None).dt.to_period("M").astype(str)
     unique_months = sorted(months.unique())
 
@@ -130,10 +129,9 @@ def run_lp_dispatch(
     model.soc = pyo.Var(model.T, bounds=(min_soc, max_soc))
     model.grid_import = pyo.Var(model.T, bounds=(0, None))
     model.grid_export = pyo.Var(model.T, bounds=(0, None))
-    # One peak variable per calendar month -- models Liander's "kW max.
-    # mnd" component (see config.py). No floor at a contracted
-    # power: that GTV component is not included in this simplified
-    # model.
+    # One peak variable per calendar month -- Liander's "kW max. mnd"
+    # component. No floor at a contracted capacity: the GTV is not
+    # modeled (NET-8).
     model.peak_import_kw = pyo.Var(model.M, bounds=(0, None))
 
     def soc_rule(m, t):

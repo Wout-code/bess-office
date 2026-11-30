@@ -1,26 +1,23 @@
+"""All model parameters. The reasoning behind the values is in
+docs/assumptions.md; comments here only point to the assumption IDs."""
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
 
 @dataclass
 class BatteryConfig:
-    # Boltainer BOLT-241 (LFP), see assumptions.md DATA-9. 241 kWh; power
-    # options 49/60/99/120 kW, 99 kW chosen to match the 99.4 kW peak.
+    # Boltainer BOLT-241 (LFP), 99 kW power option (DATA-9).
     capacity_kwh: float = 241.0
     power_kw: float = 99.0
     round_trip_efficiency: float = 0.90  # not in datasheet, typical LFP value (DATA-9)
     min_soc_fraction: float = 0.10       # not in datasheet, typical LFP value (DATA-9)
     max_soc_fraction: float = 0.95       # not in datasheet, typical LFP value (DATA-9)
     initial_soc_fraction: float = 0.50
-    # Degradation cost per kWh DISCHARGED (BAT-10), in the LP objective and in
-    # main.compute_financial_metrics. Base case 0.04 = replaceable hardware
-    # ~200 EUR/kWh x 241 kWh (~48,200 EUR) / (6,000 cycles x 204.85 usable kWh
-    # per cycle) = ~0.039 EUR/kWh.
+    # EUR per kWh DISCHARGED, used in the LP objective and in
+    # main.compute_financial_metrics (BAT-10).
     degradation_cost_eur_per_kwh: float = 0.04
-    # Values main.py runs the degradation-cost sensitivity for (BAT-10):
-    # 0 = wear is free (calendar ageing dominates; upper bound on the savings),
-    # 0.04 = base case, 0.06 = stress case, e.g. 4,000 instead of 6,000 cycles:
-    # 48,200 / (4,000 x 204.85) = ~0.059 EUR/kWh.
+    # Values main.py runs the degradation-cost sensitivity for (BAT-10).
     degradation_cost_sensitivity_eur_per_kwh: tuple[float, ...] = (0.0, 0.02, 0.04, 0.06)
 
 
@@ -29,9 +26,7 @@ class PVConfig:
     # Delft (hypothetical site, DATA-8).
     latitude: float = 52.01
     longitude: float = 4.36
-    # 190 kWp, ~36% of annual consumption (DATA-10): fits on the roof and keeps
-    # most PV consumed on site, since export is valued lower than
-    # self-consumption for large consumers (NET-9).
+    # PV size (DATA-10).
     peak_power_kw: float = 190.0
     tilt: float = 12.0
     # 180 = south in pvlib's north-zero convention (north=0, east=90,
@@ -45,11 +40,9 @@ class PVConfig:
 
 @dataclass
 class BuildingConfig:
-    # Hypothetical large-consumer office (DATA-8): 4,500 m2 x 115 kWh/m2/year
-    # = 517.5 MWh/year, chosen so the peak lands well above the
-    # large-consumer threshold (3x80A, ~55 kVA). The peak (99.4 kW) is not set
-    # here: it also depends on the profile shape, and is derived in main.py
-    # via derive_peak_kwh_per_quarter().
+    # Hypothetical large-consumer office (DATA-8). The peak is not set here:
+    # it also depends on the profile shape, and is derived in main.py via
+    # derive_peak_kwh_per_quarter().
     area_m2: float = 4500.0
     annual_kwh_per_m2: float = 115.0  # Dutch office average, range 100-150 (Energy Shift)
 
@@ -81,8 +74,7 @@ class GridTariffConfig:
     Liander charges two capacity components: an annual tariff on the
     contracted capacity (GTV, "kW contract") and a monthly tariff on the
     highest measured peak ("kW max. mnd"). Only the monthly peak is modeled;
-    the GTV is treated as a fixed cost (NET-8). Fixed charges (standing charge,
-    connection charge) are not modeled: they are paid in every scenario.
+    the GTV and the fixed charges are not (NET-8).
 
     Figures verified against the 2026 tariff sheet (NET-8).
     """
@@ -92,8 +84,7 @@ class GridTariffConfig:
     # EUR per kW of the highest quarter-hour import, per calendar month.
     monthly_peak_tariff_eur_per_kw: float | None = 3.57
 
-    # Energy tax, marginal bracket 50,000-10 million kWh, 2026, excl. VAT;
-    # import only, no net metering for large consumers (NET-5).
+    # EUR per kWh imported, marginal bracket, 2026, excl. VAT (NET-5).
     energy_tax_eur_per_kwh: float = 0.03735
 
     # GTV component, not used yet (NET-8): EUR per kW contracted, per month.

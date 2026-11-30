@@ -1,9 +1,10 @@
 """Load the office consumption profile from Liander's K&O dataset.
 
-Unlike fetch_pv.py and fetch_prices.py, this is NOT a live API call.
-Liander's K&O profiles are static, manually downloaded CSV files.
-Download from https://www.liander.nl/over-ons/open-data -> "K&O profielen",
-and place the file in data/raw/ before running this.
+Unlike fetch_pv.py and fetch_prices.py, this is NOT a live API call: the
+profile is a static CSV file, committed in data/raw/. Source: Liander open
+data (https://www.liander.nl/over-ons/open-data), dataset
+"Verbruiksprofielen grootverbruikaansluitingen elektriciteit", K&O profile
+for offices.
 
 Verified file structure:
 - Separator: semicolon (;), decimal: period
@@ -11,14 +12,8 @@ Verified file structure:
 - 35,040 rows = 365 days x 96 quarter-hours (complete year, no gaps)
 - WAARDE is relative/normalized, observed range ~0.31-0.90 (not absolute kWh)
 
-NOTE on what this profile actually is (see assumptions.md DATA-6): this is one
-of Liander's own "K&O" standard profiles, built from real large-consumer
-(grootverbruik) telemetry and used by Liander itself to size new large-consumer
-connections without their own history yet. It is a normalized shape: the
-absolute level comes from the scale you multiply it by (see
-derive_peak_kwh_per_quarter below). That scale is chosen so the modeled
-building is also a large consumer, matching the population the profile was
-built from (DATA-8).
+The profile is a normalized shape, not a measurement of one building; the
+absolute level comes from derive_peak_kwh_per_quarter (DATA-6, DATA-8).
 """
 
 from pathlib import Path
@@ -43,12 +38,18 @@ def get_relative_profile() -> pd.Series:
     pd.Series
         Quarter-hourly relative consumption (0-1), indexed by timestamp
         (tz-aware, Europe/Amsterdam, like fetch_pv.py and fetch_prices.py).
+
+    Raises
+    ------
+    FileNotFoundError
+        If the profile CSV is not in data/raw/.
     """
     if not LOAD_PROFILE_FILE.exists():
         raise FileNotFoundError(
-            f"{LOAD_PROFILE_FILE} not found. Download it manually from "
-            "liander.nl/over-ons/open-data -> 'K&O profielen', and place "
-            "it in data/raw/."
+            f"{LOAD_PROFILE_FILE} not found. Download it from "
+            "liander.nl/over-ons/open-data, dataset 'Verbruiksprofielen "
+            "grootverbruikaansluitingen elektriciteit' (K&O profile for "
+            "offices), and place it in data/raw/."
         )
 
     df = pd.read_csv(LOAD_PROFILE_FILE, sep=";")

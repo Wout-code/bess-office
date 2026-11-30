@@ -35,6 +35,9 @@ def run_baseline_dispatch(
     """
     Simulate battery dispatch with the three priority rules.
 
+    The battery starts at initial_soc_fraction. Unlike the LP, there is no
+    condition on the SoC at the end of the horizon (BAT-9).
+
     Parameters
     ----------
     pv_kwh : pd.Series
@@ -53,9 +56,14 @@ def run_baseline_dispatch(
     Returns
     -------
     pd.DataFrame
-        One row per timestep: pv_kwh, load_kwh, soc_kwh, charge_kwh,
-        discharge_kwh, grid_import_kwh, grid_export_kwh (same columns as
-        run_lp_dispatch).
+        One row per timestep, in kWh per timestep: pv_kwh, load_kwh,
+        soc_kwh (end of step), charge_kwh, discharge_kwh, grid_import_kwh,
+        grid_export_kwh. Same columns as run_lp_dispatch.
+
+    Raises
+    ------
+    ValueError
+        If pv_kwh and load_kwh do not share the same index.
     """
     if not pv_kwh.index.equals(load_kwh.index):
         raise ValueError(
@@ -145,6 +153,8 @@ def compute_dispatch_metrics(
     -------
     dict
         Peaks in kW (``*_kw``), self-consumption in percent (``*_pct``).
+        The no-battery values are derived from load and PV in the same
+        result (import = max(load - pv, 0)), not from a separate run.
     """
     naive_import = (result["load_kwh"] - result["pv_kwh"]).clip(lower=0)
     peak_no_battery = naive_import.max() / timestep_hours  # kW
