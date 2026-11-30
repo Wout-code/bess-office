@@ -73,7 +73,8 @@ check the matching comment in the code.
 
 **DATA-8 — Reference building, large-consumer scale**
 - Hypothetical reference building, not a real site: a 4,500 m² office at
-  115 kWh/m²/year (Dutch average for offices, range 100–150) gives
+  115 kWh/m²/year (Dutch average for offices, range 100–150; source: Energy
+  Shift) gives
   517.5 MWh/year. The area is chosen so that the peak lands well above the
   large-consumer threshold (3x80A, ~55 kVA) instead of right at it.
 - Peak: scaling the profile to this annual total gives 24.85 kWh in the
