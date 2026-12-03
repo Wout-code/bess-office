@@ -184,7 +184,7 @@ Both models use the same battery model.
 ## Market & grid (both models)
 
 Both models are costed with the same formula (`compute_financial_metrics` in
-`main.py`), which matches the LP objective.
+`financials.py`), which matches the LP objective.
 
 - **NET-2** — Peak reduction only targets import peaks, not export peaks.
 - **NET-3** — No limit on the grid connection: no import or export limit,
@@ -295,7 +295,7 @@ Both models are costed with the same formula (`compute_financial_metrics` in
     PV cannot be curtailed (NET-3), destroying energy through charging losses
     is cheaper than exporting it. A higher wear cost makes this rarer, which is
     why the count drops from 398 (free wear) to 16 quarter-hours (base case).
-  - Checked (2023 data, scripts/check_bat8.py), base case (€0.04/kWh,
+  - Checked (2023 data, BAT-8 table in the output of `main.py`), base case (€0.04/kWh,
     BAT-10): 16 of 35,032 quarter-hours, all at a negative price
     (1,256 quarter-hours < 0). 15 kWh is lost, at most ~€8/year even at the
     lowest price (−500 EUR/MWh): ~0.1% of the LP savings. With free wear: 398
