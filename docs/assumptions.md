@@ -120,6 +120,17 @@ Both models use the same battery model.
   and discharging. A simplification.
 - **BAT-2** — Losses only on charging: the full round-trip efficiency is
   applied when charging, discharging is lossless.
+  - Why: the energy lost per cycle is the same either way (90% round trip);
+    only where the loss is booked differs. Booking it on charging keeps the
+    storage equation simple, and makes the energy discharged equal to the
+    energy delivered to the building, which is what the wear cost (BAT-10) and
+    the cycle count are based on.
+  - What it changes: the SoC limits (10–95%) apply to stored energy, and every
+    stored kWh is discharged in full, so a full cycle delivers the whole
+    usable 204.85 kWh. With the loss split over both directions (√0.90 ≈ 95%
+    each way), the same SoC range would deliver about 5% less (~194 kWh), so a
+    peak could be held slightly less long. The effect on the results is not
+    measured.
 - **BAT-3** — No physical degradation: capacity and efficiency stay constant
   over the year. Wear is instead priced as a cost per kWh discharged, €0.04 in
   the base case (BAT-10), on top of the charging losses and grid costs of
@@ -309,6 +320,13 @@ Both models are costed with the same formula (`compute_financial_metrics` in
   charged within the year. The RBC has no such condition (2023, base case:
   ends at 228.9 kWh, a small disadvantage for the RBC, which paid for energy
   it did not use).
+  - Why an end condition rather than starting at the minimum SoC: starting at
+    10% would make this condition redundant here, since there would be no
+    usable energy at the start to sell. But when a run is split into pieces (a
+    rolling horizon, or year after year), each piece starts with the SoC the
+    previous one left, rarely the minimum. Without an end condition the LP
+    would empty the battery at the end of every piece, because energy left
+    after its horizon has no value to it. An end condition works in both cases.
 
 ---
 
