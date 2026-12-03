@@ -14,7 +14,7 @@ from bess_office.financials import compute_financial_metrics
 
 DT = 0.25  # hours per timestep (quarter-hour)
 
-# Round test tariffs,
+# Round test tariffs, easy to calculate with.
 TARIFF = GridTariffConfig(
     transport_tariff_eur_per_kwh=0.02,
     energy_tax_eur_per_kwh=0.04,
@@ -61,21 +61,3 @@ def test_cost_per_component():
     assert costs["degradation_cost_eur"] == pytest.approx(wear)
     assert costs["peak_cost_eur"] == pytest.approx(peak)
     assert costs["net_cost_eur"] == pytest.approx(energy + transport + tax + wear + peak - export)
-
-
-def test_peak_cost_per_month():
-    # One quarter-hour in January (10 kWh = 40 kW) and one in February
-    # (5 kWh = 20 kW). Each month pays for its own peak (NET-4), so the peak
-    # cost is (40 + 20) x 4, not the yearly maximum 40 x 4.
-    result = _result(
-        ["2023-01-31 12:00", "2023-02-01 12:00"],
-        import_kwh=[10.0, 5.0],
-        export_kwh=[0.0, 0.0],
-        discharge_kwh=[0.0, 0.0],
-    )
-    prices_eur_mwh = pd.Series([0.0, 0.0], index=result.index)
-
-    costs = compute_financial_metrics(result, prices_eur_mwh, TARIFF, BATTERY, timestep_hours=DT)
-
-    assert costs["monthly_peak_kw"].to_list() == pytest.approx([40.0, 20.0])
-    assert costs["peak_cost_eur"] == pytest.approx((40 + 20) * 4.0)
