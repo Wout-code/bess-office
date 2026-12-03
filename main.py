@@ -6,119 +6,31 @@ load PV (PVGIS), consumption (Liander standard profile, scaled to the
 reference building) and day-ahead prices (ENTSO-E), align them to quarter-
 hours, run both dispatch methods and translate the results to EUR.
 
+The model code lives in src/bess_office/: inputs.py loads the data,
+dispatch_sim.py and optimize.py dispatch the battery, financials.py turns the
+results into EUR. This script only calls them, prints and plots.
+
 Output: a comparison of no battery, RBC (dispatch_sim.py) and LP (optimize.py)
 on peak reduction and euros at the base-case degradation cost (BAT-10), a
-sensitivity analysis over the degradation cost per kWh discharged, and cost
-and savings breakdown plots. Run with `uv run main.py`.
+sensitivity analysis over the degradation cost per kWh discharged, the
+measurement of simultaneous charging and discharging in the LP (BAT-8), and
+cost and savings breakdown plots. Run with `uv run main.py`.
 """
 
 import dataclasses
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from bess_office.config import CONFIG, BatteryConfig
 from bess_office.dispatch_sim import compute_dispatch_metrics, run_baseline_dispatch
-from bess_office.fetch_load import derive_peak_kwh_per_quarter, get_relative_profile
-from bess_office.fetch_prices import get_day_ahead_prices
-from bess_office.fetch_pv import get_pv_profile
-from bess_office.optimize import run_lp_dispatch
+from bess_office.financials import compute_financial_metrics, equivalent_full_cycles, select_rbc_threshold
+from bess_office.inputs import load_inputs
+from bess_office.optimize import run_lp_dispatch, simultaneous_charge_discharge
 from bess_office.plotting import plot_cost_breakdown, plot_savings_breakdown
 import matplotlib.pyplot as plt
 
 RESULTS_DIR = Path(__file__).parent / "results"
-
-
-def compute_financial_metrics(
-    result: pd.DataFrame,
-    prices_eur_mwh: pd.Series,
-    grid_tariff,
-    battery: BatteryConfig,
-    timestep_hours: float,
-) -> dict:
-    """Translate a dispatch result (kWh) into EUR.
-
-    dispatch_sim.py has no prices (ARCH-1); optimize.py has its costs inside
-    the objective (ARCH-4). This function recomputes the cost of both results
-    with one identical formula, so the comparison is fair. Same components as
-    the LP objective:
-
-    - import cost and export revenue at the day-ahead price (NET-7, NET-9),
-    - transport tariff per kWh imported,
-    - energy tax per kWh imported, no netting (NET-5),
-    - degradation cost per kWh discharged from the battery (BAT-10),
-    - monthly peak tariff per kW of the highest quarter-hour import per
-      calendar month (NET-4).
-
-    The GTV/contracted-capacity component is not modeled (NET-8). Works for
-    the output of run_baseline_dispatch and run_lp_dispatch alike: both return
-    the same columns.
-    """
-    prices_eur_kwh = prices_eur_mwh / 1000  # ENTSO-E supplies EUR/MWh
-
-    import_cost = (result["grid_import_kwh"] * prices_eur_kwh).sum()
-    export_revenue = (result["grid_export_kwh"] * prices_eur_kwh).sum()
-    transport_cost = result["grid_import_kwh"].sum() * grid_tariff.transport_tariff_eur_per_kwh
-    energy_tax_cost = result["grid_import_kwh"].sum() * grid_tariff.energy_tax_eur_per_kwh
-    degradation_cost = result["discharge_kwh"].sum() * battery.degradation_cost_eur_per_kwh
-
-    # Monthly peak: kWh per timestep -> kW, highest per calendar month.
-    peak_import_kw_per_step = result["grid_import_kwh"] / timestep_hours
-    monthly_peak_kw = peak_import_kw_per_step.groupby(result.index.tz_localize(None).to_period("M")).max()
-    peak_cost = monthly_peak_kw.sum() * grid_tariff.monthly_peak_tariff_eur_per_kw
-
-    return {
-        "import_cost_eur": import_cost,
-        "export_revenue_eur": export_revenue,
-        "transport_cost_eur": transport_cost,
-        "energy_tax_cost_eur": energy_tax_cost,
-        "degradation_cost_eur": degradation_cost,
-        "peak_cost_eur": peak_cost,
-        "net_cost_eur": (
-            import_cost + transport_cost + energy_tax_cost + degradation_cost + peak_cost - export_revenue
-        ),
-        "monthly_peak_kw": monthly_peak_kw,
-    }
-
-
-def equivalent_full_cycles(result: pd.DataFrame, battery: BatteryConfig) -> float:
-    """Equivalent full cycles over the horizon: total discharged energy divided
-    by the usable capacity (max - min SoC)."""
-    usable_kwh = (battery.max_soc_fraction - battery.min_soc_fraction) * battery.capacity_kwh
-    return result["discharge_kwh"].sum() / usable_kwh
-
-
-def select_rbc_threshold(
-    pv_kwh: pd.Series,
-    load_kwh: pd.Series,
-    prices_eur_mwh: pd.Series,
-    battery: BatteryConfig,
-    grid_tariff,
-    timestep_hours: float,
-) -> tuple[float, pd.Series]:
-    """Scan RBC thresholds and return the one with the lowest annual net cost,
-    plus the net cost per scanned threshold (NET-4).
-
-    Prices stay out of dispatch_sim.py (ARCH-1): the rule itself never looks at
-    prices, only the choice of threshold does. The net cost includes battery
-    wear, so the chosen threshold depends on battery.degradation_cost_eur_per_kwh
-    (BAT-10). The choice is made on the same year it is tested on (in-sample),
-    which favours the RBC.
-    """
-    cfg = CONFIG.dispatch
-    thresholds_kw = np.arange(
-        cfg.threshold_scan_min_kw, cfg.threshold_scan_max_kw + 1e-9, cfg.threshold_scan_step_kw
-    )
-    net_cost_eur = {}
-    for threshold_kw in thresholds_kw:
-        result = run_baseline_dispatch(
-            pv_kwh, load_kwh, battery, peak_threshold_kw=float(threshold_kw), timestep_hours=timestep_hours
-        )
-        financials = compute_financial_metrics(result, prices_eur_mwh, grid_tariff, battery, timestep_hours)
-        net_cost_eur[float(threshold_kw)] = financials["net_cost_eur"]
-    scan = pd.Series(net_cost_eur, name="net_cost_eur")
-    return float(scan.idxmin()), scan
 
 
 def print_dispatch_report(label: str, result: pd.DataFrame, metrics: dict, financials: dict) -> None:
@@ -147,39 +59,10 @@ def print_dispatch_report(label: str, result: pd.DataFrame, metrics: dict, finan
 
 
 def main() -> None:
-    # PV: hourly from PVGIS, interpolated to quarter-hours rather than
-    # averaging the load to hours, so the quarter-hour peak is kept (DATA-2).
-    pv = get_pv_profile()  # power in W
-    pv_quarter_w = pv.resample("15min").interpolate("linear")  # still W
-    # Convert to energy only now: interpolating power is physically correct,
-    # and kWh needs the final timestep length.
-    pv_quarter = pv_quarter_w * CONFIG.sim.timestep_hours / 1000  # kWh per quarter-hour
-
-    # Load: profile shape (Liander, already quarter-hourly) times the scale
-    # derived from area and intensity (DATA-8). The scale depends on both the
-    # building and this profile's shape, so it is derived here, not stored.
-    relative_profile = get_relative_profile()
-    peak_kwh_per_quarter = derive_peak_kwh_per_quarter(
-        area_m2=CONFIG.building.area_m2,
-        annual_kwh_per_m2=CONFIG.building.annual_kwh_per_m2,
-        relative_profile=relative_profile,
-    )
-    load = relative_profile * peak_kwh_per_quarter
-
-    # Prices: hourly in 2023 (before the 15-minute market of October 2025), so
-    # each hour's price is held constant over its quarter-hours, not
-    # interpolated (DATA-2).
-    prices = get_day_ahead_prices(
-        pd.Timestamp(f"{CONFIG.pv.year}-01-01", tz="Europe/Amsterdam"),
-        pd.Timestamp(f"{CONFIG.pv.year + 1}-01-01", tz="Europe/Amsterdam"),
-    )
-    prices_quarter = prices.resample("15min").ffill()
-
-    # Align: keep only the quarter-hours present in both PV and load (they can
-    # differ at the year's edges and around the clock changes), then match the
-    # prices to that index.
-    pv_quarter, load = pv_quarter.align(load, join="inner")
-    prices_quarter = prices_quarter.reindex(load.index, method="ffill")
+    # PV, demand and prices, aligned to quarter-hours (see inputs.py).
+    inputs = load_inputs()
+    pv_quarter, load, prices_quarter = inputs.pv_kwh, inputs.load_kwh, inputs.prices_eur_mwh
+    peak_kwh_per_quarter = inputs.peak_kwh_per_quarter
 
     surplus = pv_quarter - load
 
@@ -285,6 +168,7 @@ def main() -> None:
         f"{'EUR/kWh':>8}{'RBC thr. kW':>13}{'Net cost RBC':>14}{'Savings RBC':>13}"
         f"{'Net cost LP':>14}{'Savings LP':>12}{'Cycles/yr LP':>14}"
     )
+    simultaneous_per_cost = {}  # BAT-8 measurement per degradation cost, printed below
     for degradation_cost in CONFIG.battery.degradation_cost_sensitivity_eur_per_kwh:
         battery_d = dataclasses.replace(CONFIG.battery, degradation_cost_eur_per_kwh=degradation_cost)
         if degradation_cost == CONFIG.battery.degradation_cost_eur_per_kwh:
@@ -316,6 +200,29 @@ def main() -> None:
             f"{lp_financials_d['net_cost_eur']:>14.2f}"
             f"{no_battery_financials['net_cost_eur'] - lp_financials_d['net_cost_eur']:>12.2f}"
             f"{equivalent_full_cycles(lp_result_d, battery_d):>14.0f}"
+        )
+        simultaneous_per_cost[degradation_cost] = simultaneous_charge_discharge(
+            lp_result_d, prices_quarter, battery_d
+        )
+    print()
+
+    # --- BAT-8: simultaneous charging and discharging in the LP, per degradation
+    # cost. The LP does not exclude it (no binaries); this measures how often it
+    # happens and what it can cost at most.
+    print("=== Simultaneous charge/discharge in the LP (BAT-8) ===")
+    print(
+        f"Quarter-hours: {len(prices_quarter)}, of which at a negative price: {(prices_quarter < 0).sum()}, "
+        f"lowest price: {prices_quarter.min():.2f} EUR/MWh"
+    )
+    print(f"{'EUR/kWh':>8}{'Quarter-hours':>15}{'at price < 0':>14}{'max price':>11}{'kWh lost':>10}{'<= EUR':>8}")
+    for degradation_cost, s in simultaneous_per_cost.items():
+        print(
+            f"{degradation_cost:>8.2f}"
+            f"{s['n_quarter_hours']:>15d}"
+            f"{s['n_at_negative_price']:>14d}"
+            f"{s['max_price_eur_mwh']:>11.2f}"
+            f"{s['lost_kwh']:>10.1f}"
+            f"{s['max_cost_eur']:>8.1f}"
         )
     print()
 

@@ -201,6 +201,39 @@ def run_lp_dispatch(
     return pd.DataFrame(records).set_index("timestamp")
 
 
+def simultaneous_charge_discharge(
+    result: pd.DataFrame,
+    prices_eur_mwh: pd.Series,
+    battery: BatteryConfig,
+    threshold_kwh: float = 1e-6,
+) -> dict:
+    """
+    Measure simultaneous charging and discharging in an LP result (BAT-8).
+
+    A quarter-hour counts when both charge_kwh and discharge_kwh exceed
+    threshold_kwh. The energy lost there is min(charge, discharge) x
+    (1 - round-trip efficiency); the EUR bound values that loss at the lowest
+    price in prices_eur_mwh, so it is an upper bound.
+
+    Returns
+    -------
+    dict
+        n_quarter_hours, n_at_negative_price, max_price_eur_mwh (NaN if none),
+        lost_kwh, max_cost_eur.
+    """
+    mask = (result["charge_kwh"] > threshold_kwh) & (result["discharge_kwh"] > threshold_kwh)
+    overlap_kwh = result[["charge_kwh", "discharge_kwh"]].min(axis=1)[mask]
+    lost_kwh = (overlap_kwh * (1 - battery.round_trip_efficiency)).sum()
+    prices_at_overlap = prices_eur_mwh[mask]
+    return {
+        "n_quarter_hours": int(mask.sum()),
+        "n_at_negative_price": int((prices_at_overlap < 0).sum()),
+        "max_price_eur_mwh": prices_at_overlap.max() if mask.any() else float("nan"),
+        "lost_kwh": lost_kwh,
+        "max_cost_eur": lost_kwh * abs(prices_eur_mwh.min()) / 1000,  # EUR/MWh -> EUR/kWh
+    }
+
+
 if __name__ == "__main__":
     # Small, synthetic test -- own __main__ block: standalone logic check
     # with small, verifiable data, no real data sources. Covers multiple
