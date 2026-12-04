@@ -275,7 +275,7 @@ def pick_example_days(lp_result: pd.DataFrame, prices_eur_mwh: pd.Series) -> dic
     peak_moment = lp_result["grid_import_kwh"].idxmax()
     lowest_moment = prices_eur_mwh.idxmin()
     return {
-        "LP sets its highest peak of the year": peak_moment.date(),
+        "LP sets its highest import peak of the year": peak_moment.date(),
         f"Lowest price of the year ({prices_eur_mwh.min():.0f} EUR/MWh)": lowest_moment.date(),
     }
 
