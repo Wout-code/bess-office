@@ -1,38 +1,48 @@
 # Findings
 
 Background to the findings in the [README](../README.md): how each one was
-checked, with the data behind it. Each section has its own script in
-`scripts/`, so the numbers can be reproduced.
+checked, with the data behind it. Each section names the script that
+reproduces its numbers.
 
 ---
 
 ## Why the LP's peak rises in winter
 
-Script: [`scripts/winter_peaks.py`](../scripts/winter_peaks.py). Run with
-`uv run python scripts/winter_peaks.py`; it prints the table below and saves
-the figure.
+Script: [`scripts/winter_peaks.py`](../scripts/winter_peaks.py) (run with
+`uv run python scripts/winter_peaks.py`). The dispatch figure of two example
+days comes from `main.py` (`results/dispatch_days.png`).
 
 **What the model does.** The RBC holds its 72 kW threshold in every month. The
 LP goes above it in October–January (84.6 kW in January) and stays below it in
 the other months.
 
-**Two possible explanations.**
+**Conclusion.** The LP raises its monthly peak in winter so that it can charge
+the battery from the grid at night, for arbitrage. Raising the peak costs
+about €46 once in January (13 kW × €3.57), and the extra import room can then
+be used every night of the month. This pays off in winter because there is no
+PV to charge from; it is not because price spreads are larger then.
 
-1. *Prices:* arbitrage earns more in those months, so the LP spends the
-   battery's energy on arbitrage instead of on the peak.
-2. *Broad winter peaks:* with little PV in winter, the building imports above
-   72 kW for hours at a time. Holding the threshold would take most of the
-   battery's energy, so the LP lets the peak rise and uses that energy
-   elsewhere.
+The way to this conclusion took four steps, and the second one pointed in a
+partly wrong direction. The steps are kept here because they show how the
+mechanism was found and why a correlation alone was not enough.
 
-**How they were compared.** Per month, the script computes:
+### Step 1: the first explanation
 
-- the energy above the threshold without a battery on the worst day of the
-  month: what the battery would have to deliver to hold 72 kW that day
-  (the battery can recharge overnight, so one day is what has to fit);
-- the mean daily price spread (highest minus lowest price of the day), as a
-  measure of what arbitrage can earn;
-- the LP monthly peak minus the RBC monthly peak.
+The first version of the README said the LP lets its peak rise "because
+arbitrage earns more there". The trade-off was right (arbitrage against peak
+cost), but it did not say why this happens only in October–January. It reads
+as if arbitrage pays more in those months, which was never checked.
+
+### Step 2: a correlation with two candidate causes
+
+Those months are also the months with the least sun. Two explanations were
+compared per month:
+
+- *Price spread:* the mean daily price spread (highest minus lowest price of
+  the day), as a measure of what arbitrage can earn.
+- *Energy above the threshold:* how much energy the building imports above
+  72 kW without a battery on the worst day of the month: what the battery
+  would have to deliver to hold the threshold that day.
 
 | Month | Energy above 72 kW, worst day (kWh) | Mean daily price spread (EUR/MWh) | Peak LP − RBC (kW) |
 |---|---:|---:|---:|
@@ -51,28 +61,74 @@ the other months.
 
 ![Peak difference against energy above the threshold and against price spread](../results/winter_peaks.png)
 
-**Result.** The energy above the threshold explains the pattern; the price
-spread does not.
+Spearman correlation with the peak difference (rank-based, because the
+relation is not expected to be a straight line): 0.92 for the energy above the
+threshold, −0.24 for the price spread. December has the smallest price spread
+of the year and the LP still goes above 72 kW. **This rules out the price
+spread.**
 
-- Spearman correlation with the peak difference: 0.92 for the energy above the
-  threshold, −0.24 for the price spread.
-- In November–January the worst day comes close to the usable capacity of
-  205 kWh (188–193 kWh): holding 72 kW would take nearly the whole battery.
-- December has the smallest price spread of the year and the LP still goes
-  above 72 kW; September has the largest and the LP stays below it.
+From this, the explanation at the time was: with little PV, winter peaks are
+broad, and holding 72 kW during the day would take nearly the whole battery.
+That was one possible mechanism, not a proven one. Little PV affects the
+battery in two ways: it makes the building's daytime peaks broader, and it
+removes the energy the battery could be charged with during the day. Both
+predict the same monthly pattern, so the correlation could not tell them apart.
 
-**Limits of this check.**
+### Step 3: what the LP does on one day
 
-- One year (2023), so twelve monthly points. Running the same check on other
-  years, with different weather and prices, would show whether the pattern holds.
-- A correlation alone cannot separate things that all change with the season:
-  winter has less sun, higher demand and different prices at the same time.
-  What makes the explanation convincing is the mechanism: on the worst winter
-  days the energy above the threshold is close to the usable capacity, so
-  holding 72 kW leaves no energy for arbitrage.
-- October does not fit neatly: the LP goes 3 kW above the threshold with only
-  52 kWh on the worst day. October also has a large price spread (124 EUR/MWh),
-  so both may play a role there.
+The dispatch figure for Thursday 5 January 2023, the day of the LP's highest
+import of the year, showed something else:
+
+![Dispatch of the RBC and the LP on 5 January and 2 July 2023](../results/dispatch_days.png)
+
+- The LP's peak of 85 kW falls **at night**, around 05:45, when the building
+  uses about 59 kW and the battery charges about 26 kW. The LP charges from
+  about 14% to 95% overnight at prices around 0 EUR/MWh and discharges in the
+  expensive morning and evening hours.
+- During the day, the LP stays below its night-time peak.
+- The RBC holds 72 kW easily that day: its battery stays above about 88%.
+
+So on this day the peak comes from charging, not from a broad daytime peak.
+
+### Step 4: counting over all months
+
+To check whether this holds beyond one day, the script counts, per month, the
+quarter-hours in which the LP's import is within 0.5 kW of its monthly peak,
+and how many of those fall while the battery is charging.
+
+| Month | Quarter-hours at the peak | Of which while charging |
+|---|---:|---:|
+| Jan | 702 | 79% |
+| Feb | 781 | 57% |
+| Mar | 793 | 56% |
+| Apr | 553 | 39% |
+| May | 504 | 31% |
+| Jun | 537 | 25% |
+| Jul | 553 | 28% |
+| Aug | 510 | 44% |
+| Sep | 636 | 73% |
+| Oct | 712 | 73% |
+| Nov | 739 | 56% |
+| Dec | 899 | 50% |
+
+Two things stand out:
+
+- The LP sits at its monthly peak in 17–30% of all quarter-hours. Once it pays
+  for a peak level, importing up to that level costs nothing extra, so it uses
+  that room as often as it pays. The peak is a monthly budget, not the result
+  of one moment.
+- In January, September and October most of that time is charging; in summer
+  it is much less, because PV charges the battery. In November and December
+  about half is charging and half is the building's own demand, so the broad
+  peaks of step 2 play a part too, but charging is the larger one.
+
+**Limits of this analysis.**
+
+- One year (2023). Running the same checks on other years, with different
+  weather and prices, would show whether the pattern holds.
+- The count shows when the LP sits at its peak, not exactly how much each use
+  is worth to it. The duals of the peak constraints would show that, but they
+  are not computed here.
 
 **Side effect in summer.** In May–August the LP stays 18–26 kW below the RBC.
 The RBC's single threshold is set by the winter: at 52 kW it already held its

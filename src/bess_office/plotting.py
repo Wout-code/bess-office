@@ -1,9 +1,14 @@
 """Plots for the bess-office results."""
 
+from datetime import date
 from pathlib import Path
 
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
+import pandas as pd
 from matplotlib.ticker import FuncFormatter
+
+from bess_office.config import BatteryConfig
 
 # Categorical colours in fixed order (dataviz reference palette, light mode).
 SURFACE = "#fcfcfb"
@@ -78,7 +83,7 @@ def plot_cost_breakdown(
     Parameters
     ----------
     financials : dict[str, dict]
-        Scenario label -> output of main.compute_financial_metrics.
+        Scenario label -> output of financials.compute_financial_metrics.
         Insertion order is the bar order.
     path : Path
         Output PNG path; parent directories are created if needed.
@@ -172,9 +177,9 @@ def plot_savings_breakdown(
     Parameters
     ----------
     reference : dict
-        Output of main.compute_financial_metrics for the no-battery case.
+        Output of financials.compute_financial_metrics for the no-battery case.
     scenarios : dict[str, dict]
-        Scenario label -> output of main.compute_financial_metrics.
+        Scenario label -> output of financials.compute_financial_metrics.
         Insertion order is the bar order within each group.
     path : Path
         Output PNG path; parent directories are created if needed.
@@ -255,3 +260,125 @@ def plot_savings_breakdown(
     )
     fig.tight_layout(rect=(0, 0.07, 1, 1))  # leave room for the explanation
     return _save(fig, path, show, layout=False)
+
+def pick_example_days(lp_result: pd.DataFrame, prices_eur_mwh: pd.Series) -> dict[str, date]:
+    """
+    Choose the two days shown in plot_dispatch_days, by rule rather than by
+    hand, so they follow the data if the year changes.
+
+    Returns
+    -------
+    dict[str, date]
+        Column title -> day: the day of the LP's highest import of the year,
+        and the day with the lowest price.
+    """
+    peak_moment = lp_result["grid_import_kwh"].idxmax()
+    lowest_moment = prices_eur_mwh.idxmin()
+    return {
+        "LP sets its highest peak of the year": peak_moment.date(),
+        f"Lowest price of the year ({prices_eur_mwh.min():.0f} EUR/MWh)": lowest_moment.date(),
+    }
+
+
+def plot_dispatch_days(
+    rbc_result: pd.DataFrame,
+    lp_result: pd.DataFrame,
+    prices_eur_mwh: pd.Series,
+    days: dict[str, date],
+    threshold_kw: float,
+    battery: BatteryConfig,
+    timestep_hours: float,
+    path: Path,
+    show: bool = True,
+) -> Path:
+    """
+    Dispatch of the RBC and the LP on a few days, one column per day: price,
+    power (demand, PV and grid import) and state of charge.
+
+    Parameters
+    ----------
+    rbc_result, lp_result : pd.DataFrame
+        Output of run_baseline_dispatch and run_lp_dispatch (kWh per timestep).
+    prices_eur_mwh : pd.Series
+        Day-ahead prices in EUR/MWh, same index as the results.
+    days : dict[str, date]
+        Column title -> day to show; insertion order is the column order.
+    threshold_kw : float
+        RBC threshold, drawn as a reference line in the power panels.
+    battery : BatteryConfig
+        For the capacity and the SoC limits.
+    timestep_hours : float
+        Length of each timestep in hours, to convert kWh per step to kW.
+    path : Path
+        Output PNG path; parent directories are created if needed.
+    show : bool
+        If True, keep the figure open so main.py can show it with plt.show();
+        otherwise close it after saving.
+
+    Returns
+    -------
+    Path
+        The path written to.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rbc_colour, lp_colour = SCENARIO_COLOURS
+    pv_colour = "#eda100"
+
+    fig, axes = plt.subplots(
+        3, len(days), figsize=(5.5 * len(days), 8), sharex="col", sharey="row", facecolor=SURFACE,
+        gridspec_kw={"height_ratios": [1, 2, 1.4]},
+    )
+    if len(days) == 1:
+        axes = axes.reshape(3, 1)
+
+    for col, (title, day) in enumerate(days.items()):
+        day_str = day.isoformat()
+        rbc, lp, price = rbc_result.loc[day_str], lp_result.loc[day_str], prices_eur_mwh.loc[day_str]
+        ax_price, ax_power, ax_soc = axes[:, col]
+
+        # Price: hourly in 2023, so drawn as steps (DATA-2).
+        ax_price.step(price.index, price, where="post", color=TEXT_PRIMARY, linewidth=1.2)
+        ax_price.axhline(0, color=TEXT_SECONDARY, linewidth=0.8)
+        ax_price.set_title(f"{day.strftime('%a %d %b %Y')}\n{title}", color=TEXT_PRIMARY, fontsize=11, loc="left")
+
+        # Power: kWh per step -> kW.
+        ax_power.fill_between(
+            lp.index, lp["pv_kwh"] / timestep_hours, step="post", color=pv_colour, alpha=0.25, label="PV"
+        )
+        ax_power.step(lp.index, lp["load_kwh"] / timestep_hours, where="post", color=TEXT_SECONDARY,
+                      linewidth=1.0, label="Demand")
+        ax_power.step(rbc.index, rbc["grid_import_kwh"] / timestep_hours, where="post", color=rbc_colour,
+                      linewidth=1.8, label="Grid import, RBC")
+        ax_power.step(lp.index, lp["grid_import_kwh"] / timestep_hours, where="post", color=lp_colour,
+                      linewidth=1.8, label="Grid import, LP")
+        ax_power.axhline(threshold_kw, color=TEXT_SECONDARY, linestyle="--", linewidth=0.8)
+        ax_power.annotate(f"RBC threshold {threshold_kw:.0f} kW", (lp.index[0], threshold_kw),
+                          xytext=(2, 3), textcoords="offset points", fontsize=8, color=TEXT_SECONDARY)
+
+        # State of charge as a share of capacity, with the SoC limits (DATA-9).
+        ax_soc.plot(rbc.index, 100 * rbc["soc_kwh"] / battery.capacity_kwh, color=rbc_colour,
+                    linewidth=1.8, label="RBC")
+        ax_soc.plot(lp.index, 100 * lp["soc_kwh"] / battery.capacity_kwh, color=lp_colour,
+                    linewidth=1.8, label="LP")
+        for limit in (battery.min_soc_fraction, battery.max_soc_fraction):
+            ax_soc.axhline(100 * limit, color=TEXT_SECONDARY, linestyle=":", linewidth=0.8)
+
+        for ax in (ax_price, ax_power, ax_soc):
+            ax.set_facecolor(SURFACE)
+            ax.grid(axis="y", color=GRID, linewidth=0.8)
+            ax.set_axisbelow(True)
+            ax.tick_params(colors=TEXT_SECONDARY, length=0)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+        ax_soc.xaxis.set_major_locator(mdates.HourLocator(byhour=range(0, 24, 6), tz=lp.index.tz))
+        ax_soc.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz=lp.index.tz))
+
+    axes[0, 0].set_ylabel("Price\n(EUR/MWh)", color=TEXT_SECONDARY)
+    axes[1, 0].set_ylabel("Power (kW)", color=TEXT_SECONDARY)
+    axes[2, 0].set_ylabel("State of charge\n(% of capacity)", color=TEXT_SECONDARY)
+    axes[1, -1].legend(frameon=False, loc="upper right", fontsize=8, labelcolor=TEXT_PRIMARY)
+    axes[2, -1].legend(frameon=False, loc="lower right", fontsize=8, labelcolor=TEXT_PRIMARY)
+    fig.suptitle("Dispatch on two example days: RBC vs. LP", color=TEXT_PRIMARY, fontsize=12, x=0.01, ha="left")
+
+    return _save(fig, path, show)

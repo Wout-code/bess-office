@@ -1,24 +1,38 @@
 # Lessons learned
+
 Mistakes I made while building this model, how I found them, and what I do
 differently now.
 
-## Forgetting PV when explaining a result
+## An explanation that was incomplete
 
-**What went wrong.** The README said the LP lets its peak rise above 72 kW in
-October–January "because arbitrage earns more there". The monthly peaks were
-correct, but I explained them with prices only. I forgot that PV generation
-changes the net load per season: with little PV in winter, the building's
-peaks are broad instead of short.
+**What went wrong.** The README said the LP lets its peak rise in
+October–January "because arbitrage earns more there". The trade-off was
+right, but I did not say why it happens only in those months, and the
+sentence reads as if arbitrage pays more then, which I had not checked.
 
 **How I found it.** Rereading the finding, I noticed that those months are also
-the months with the least sun. A short script comparing, per month, the energy
-above the threshold with the daily price spread showed that the price spread
-did not explain it and the energy above the threshold did (see
-[Findings](findings.md#why-the-lps-peak-rises-in-winter)).
+the months with the least sun. A comparison per month showed that the price
+spread does not explain it (see
+[Findings](findings.md#why-the-lps-peak-rises-in-winter), step 2).
 
-**What I do now.** When I explain why the model does something, I go through
-all inputs (demand, PV, prices), not just the one that first comes to mind,
-and test the explanation if another one fits as well.
+**What I do now.** When the model behaves differently in some periods, I
+explain what makes those periods different, not only what the model trades off.
+
+## A correlation is not a mechanism
+
+**What went wrong.** The comparison above confirmed that the winter months
+matter, and I then wrote down the mechanism that sounded most logical: broad
+daytime peaks that would take the whole battery to shave. But little PV also
+means there is nothing to charge the battery with during the day, and the
+correlation could not tell the two apart.
+
+**How I found it.** Plotting one day showed that the LP's peak falls at night,
+while it charges the battery. Counting over the whole year confirmed that in
+winter the LP sits at its peak mostly while charging (see
+[Findings](findings.md#why-the-lps-peak-rises-in-winter), steps 3 and 4).
+
+**What I do now.** Before I write down how the model does something, I look at
+what it actually does: a plot of a typical day, or a count over the whole year.
 
 ## Documentation that fell behind the code
 

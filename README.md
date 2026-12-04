@@ -53,6 +53,21 @@ but the savings are not.
 The LP knows the entire year in advance: **€5,304 is a theoretical upper bound**, not an achievable saving.
 Payback period: not yet calculated (investment costs are not in the model yet).
 
+### Dispatch on two example days
+
+![Dispatch of the RBC and the LP on 5 January and 2 July 2023](results/dispatch_days.png)
+
+- **5 January (winter, the LP's highest peak of the year):** the LP charges the battery overnight
+  from about 14% to 95% at prices near 0 EUR/MWh, importing 85 kW, and discharges in the expensive
+  morning and evening hours. The RBC holds import at 72 kW during the day and its battery barely
+  drops below full. With no PV to charge from, the LP raises its monthly peak once so it can charge
+  fast every night; the arbitrage this allows earns more than the extra peak cost.
+- **2 July (lowest price of the year, −500 EUR/MWh):** the LP starts the day nearly empty and
+  charges during the negative prices around midday, then discharges in the evening when prices
+  are positive again. The RBC keeps its battery full for the next peak, so it cannot take the PV
+  surplus and the building exports it at a negative price. The LP knows the negative prices are
+  coming and keeps room for them; the RBC does not look at prices.
+
 ### Sensitivity analysis: degradation cost (BAT-10)
 
 Battery wear is priced per kWh discharged, with the same formula for RBC and LP. A cost per kWh fits because, at this battery's low charging rate, LFP ageing is driven mainly by time, temperature and throughput rather than depth of discharge (Wang et al., 2011; BAT-3). The base case of
@@ -95,13 +110,12 @@ Battery wear (€0.04/kWh discharged) is counted as a separate cost component; s
   day, so the RBC keeps grid import below 52 kW only in April–August, while discharging far more
   often. At 72 kW it keeps import below the threshold in every month (annual peak 96.5 → 72 kW) and
   discharges only at the highest peaks.
-- **The LP lets its peak rise in winter, because holding it would take the whole battery.** In
-  October–January the LP goes above the RBC's 72 kW (84.6 kW in January); in the other months it
-  stays below, so its total peak cost is still lower. With little PV, winter peaks are broad:
-  holding 72 kW on the worst days would take nearly all of the usable 205 kWh, so the LP lets the
-  peak rise and uses that energy for arbitrage. Price spreads do not explain it: December has the
-  smallest spread of the year and the LP still goes above 72 kW
-  ([details](docs/findings.md#why-the-lps-peak-rises-in-winter)).
+- **The LP raises its peak in winter to charge for arbitrage.** In October–January the LP goes
+  above the RBC's 72 kW (84.6 kW in January); in the other months it stays below, so its total
+  peak cost is still lower. Raising the monthly peak costs about €46 once in January, but lets the
+  LP charge the battery from the grid every night at low prices. That pays off in winter, when
+  there is no PV to charge from, not because price spreads are larger then
+  ([how this was found](docs/findings.md#why-the-lps-peak-rises-in-winter)).
 - **The RBC keeps the battery full for peaks, so it stores no PV.** At 72 kW the RBC charges from
   the grid to be ready for the next peak, which leaves no room for PV: self-consumption stays at
   78.3%, the same as without a battery. Without grid charging it would store some PV (79.2%) but
@@ -159,8 +173,9 @@ HiGHS solver, are installed by `uv sync`.
 
 ```bash
 uv sync
-uv run main.py   # no battery, RBC, LP + degradation sensitivity → costs + plots
-uv run pytest
+uv run main.py         # no battery, RBC, LP + degradation sensitivity → costs + plots
+uv run pytest          # fast tests
+uv run pytest -m slow  # checks the 2023 results in this README (takes minutes)
 ```
 
 `main.py` takes about 2 minutes. The plots open in a window; close them to let the script finish.

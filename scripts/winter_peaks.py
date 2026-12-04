@@ -114,3 +114,12 @@ RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 plot_path = RESULTS_DIR / "winter_peaks.png"
 fig.savefig(plot_path, dpi=150)
 print(f"\nPlot saved: {plot_path}")
+
+# On which days does the LP hit its monthly peak? How many of those quarter-hours are at the peak, and how many of those while charging?
+print()
+for m, group in lp.groupby(month):
+    lp_import_kw = group["grid_import_kwh"] / dt
+    at_peak = lp_import_kw >= lp_import_kw.max() - 0.5  # binnen 0,5 kW van de maandpiek
+    charging = (group.loc[at_peak, "charge_kwh"] / dt) > 1
+    print(f"{m}: peak {lp_import_kw.max():.0f} kW, {at_peak.sum()} quarter-hours at the peak, "
+          f"{charging.sum()} of them while charging")

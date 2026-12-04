@@ -27,7 +27,12 @@ from bess_office.dispatch_sim import compute_dispatch_metrics, run_baseline_disp
 from bess_office.financials import compute_financial_metrics, equivalent_full_cycles, select_rbc_threshold
 from bess_office.inputs import load_inputs
 from bess_office.optimize import run_lp_dispatch, simultaneous_charge_discharge
-from bess_office.plotting import plot_cost_breakdown, plot_savings_breakdown
+from bess_office.plotting import (
+    pick_example_days,
+    plot_cost_breakdown,
+    plot_dispatch_days,
+    plot_savings_breakdown,
+)
 import matplotlib.pyplot as plt
 
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -243,7 +248,20 @@ def main() -> None:
         RESULTS_DIR / "savings_breakdown.png",
         wear_cost_eur_per_kwh=CONFIG.battery.degradation_cost_eur_per_kwh,
     )
-    print(f"Plots saved: {plot_path}, {savings_path}")
+    # Dispatch on two example days, chosen by rule (see pick_example_days).
+    example_days = pick_example_days(lp_result, prices_quarter)
+    days_path = plot_dispatch_days(
+        rbc_result,
+        lp_result,
+        prices_quarter,
+        example_days,
+        threshold_kw=rbc_threshold_kw,
+        battery=CONFIG.battery,
+        timestep_hours=CONFIG.sim.timestep_hours,
+        path=RESULTS_DIR / "dispatch_days.png",
+    )
+    print(f"Example days: {', '.join(str(d) for d in example_days.values())}")
+    print(f"Plots saved: {plot_path}, {savings_path}, {days_path}")
     plt.show()  # opens both figures; the script ends when they are closed
 
 
