@@ -79,10 +79,12 @@ e_T &\ge e_0 && \text{end of year at least as full as the start (BAT-9)}
 \end{aligned}
 $$
 
+--- 
+
 **Why two of the constraints look the way they do**
 
 - **Monthly peak:** the tariff is charged on the highest import of each month,
-  but a maximum cannot be written in an LP because it's non liniear. So each month gets one variable
+  but a maximum cannot be written in an LP because it's not liniear. So each month gets one variable
   $\hat P_m$ that must be at least every import in that month. Because it costs
   money, the solver pushes it down to exactly the highest import: the result is
   exact, not an approximation. Dividing by $\Delta t$ turns kWh per step into kW.
