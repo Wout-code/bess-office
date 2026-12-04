@@ -1,7 +1,7 @@
 # bess-office
 
-> **Status: v1.** Dispatch with perfect foresight, so the LP savings are an upper bound.
-> Next V2: rolling-horizon optimization with forecasts (see [Roadmap](#roadmap)).
+> **Status: v1.1, complete.** Dispatch with perfect foresight, so the LP savings are an upper bound.
+> Why the project stops here: see [Why there is no v2](#why-there-is-no-v2).
 
 **Same battery, different control: with battery wear priced in, rule-based peak shaving saves
 €461/year, while optimization saves up to €5,304 (upper bound), mostly by shifting energy to
@@ -180,25 +180,29 @@ uv run pytest -m slow  # checks the 2023 results in this README (takes minutes)
 
 `main.py` takes about 2 minutes. The plots open in a window; close them to let the script finish.
 
-## Roadmap
+## Why there is no v2
 
-The open question: How much of the €5,304 remains without perfect knowledge of the future?
+v2 would replace perfect foresight with dispatch on forecasts. I first measured
+how predictable the inputs are, using naive forecasts that copy an earlier value
+(`scripts/forecast_error.py`, mean absolute error / mean):
 
-**v2: realistic information**
-- **Price-aware RBC:** a rule that also charges in cheap and discharges in expensive hours, as a
-  fairer baseline for the LP.
-- **Rolling-horizon optimization:** re-optimize daily after the day-ahead prices are published,
-  up to the end of the next day. Prices in that window are known; PV and consumption are forecast
-  (e.g. same quarter last week for load).
-- **Forecast sensitivity:** how much of the savings remain as the PV and consumption forecasts get worse.
-- **Payback:** installed investment cost and payback period.
+| Input | Forecast | Error |
+|---|---|---|
+| Load | same quarter-hour last week | 5.2% |
+| Load | same time yesterday | 8.5% |
+| PV | same time yesterday | 47.0% |
 
-**Later**
-- **More years:** test on other price years. The RBC threshold (72 kW) is now chosen and evaluated
-  on the same year (2023), which flatters the RBC; choosing it on one year and testing it on
-  another shows how well a fixed threshold holds up.
-- **Real building data:** replace the averaged standard profile with the measured consumption of a
-  single building, to test whether the value of peak reduction is underestimated (DATA-7).
+The load is a standard profile (DATA-6), smoother than a real building, so its
+low forecast error would not carry over to a real office. Prices need no
+forecast within the day-ahead window, but that window covers only 11–35 h, so
+the optimizer cannot value a full battery at its end. That is an open question
+for a rolling LP, not for forecasting.
+
+PV is where forecasting could add value: the naive error is large, and a
+weather-based forecast would do better. But forecasting pays off more where
+errors cost money directly, as in the imbalance market. My next project
+simulates a balance responsible party (BRP) on a Raspberry Pi, acting on Dutch
+imbalance prices.
 
 ## How this project was built
 
