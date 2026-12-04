@@ -1,9 +1,8 @@
 # Lessons learned
 
 Mistakes I made while building this model, how I found them, and what I do
-differently now. Each lesson answers the same three questions. Most were not
-programming errors, but explanations or numbers that looked right and had not
-been checked against the model's output.
+differently now. Most were not bugs in the code, but in how I explained or
+documented the results.
 
 ## Forgetting PV when explaining a result
 
