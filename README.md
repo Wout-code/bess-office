@@ -94,9 +94,14 @@ Battery wear (€0.04/kWh discharged) is counted as a separate cost component; s
   At 52 kW an office's broad winter peak empties the usable 205 kWh before the end of the working
   day, so the RBC keeps grid import below 52 kW only in April–August, while discharging far more
   often. At 72 kW it keeps import below the threshold in every month (annual peak 96.5 → 72 kW) and
-  discharges only at the highest peaks. The LP lets its peak rise above 72 kW in October–January
-  (84.6 kW in January) because arbitrage earns more there, but its peaks are lower in the other
-  months, so its total peak cost is still lower.
+  discharges only at the highest peaks.
+- **The LP lets its peak rise in winter, because holding it would take the whole battery.** In
+  October–January the LP goes above the RBC's 72 kW (84.6 kW in January); in the other months it
+  stays below, so its total peak cost is still lower. With little PV, winter peaks are broad:
+  holding 72 kW on the worst days would take nearly all of the usable 205 kWh, so the LP lets the
+  peak rise and uses that energy for arbitrage. Price spreads do not explain it: December has the
+  smallest spread of the year and the LP still goes above 72 kW
+  ([details](docs/findings.md#why-the-lps-peak-rises-in-winter)).
 - **The RBC keeps the battery full for peaks, so it stores no PV.** At 72 kW the RBC charges from
   the grid to be ready for the next peak, which leaves no room for PV: self-consumption stays at
   78.3%, the same as without a battery. Without grid charging it would store some PV (79.2%) but
