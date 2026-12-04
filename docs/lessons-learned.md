@@ -1,3 +1,10 @@
+# Lessons learned
+
+Mistakes I made while building this model, how I found them, and what I do
+differently now. Each lesson answers the same three questions. Most were not
+programming errors, but explanations or numbers that looked right and had not
+been checked against the model's output.
+
 ## Forgetting PV when explaining a result
 
 **What went wrong.** The README said the LP lets its peak rise above 72 kW in
