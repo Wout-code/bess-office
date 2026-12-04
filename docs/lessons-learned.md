@@ -1,8 +1,6 @@
 # Lessons learned
-
 Mistakes I made while building this model, how I found them, and what I do
-differently now. Most were not bugs in the code, but in how I explained or
-documented the results.
+differently now.
 
 ## Forgetting PV when explaining a result
 
@@ -24,18 +22,13 @@ and test the explanation if another one fits as well.
 
 ## Documentation that fell behind the code
 
-**What went wrong.** Several documents described an older version of the
-project: CLAUDE.md still called the grid tariffs unverified and pointed to a
-ROADMAP.md that did not exist, and after moving the cost formula out of
-`main.py`, three documents still pointed to the old place. The same results
-were repeated in the README, `assumptions.md` and code comments, so every
-change had to be made in several places, and some were missed.
+**What went wrong.** The same results were repeated in the README,
+`assumptions.md` and code comments. When something changed, I updated some
+places and missed others.
 
-**How I found it.** By reading the documentation side by side with the code,
-not just the file I was changing.
+**How I found it.** By reading the documentation next to the code, not just the
+file I was changing.
 
-**What I do now.** Each kind of information lives in one place: results in the
-README, reasoning in `assumptions.md`, the formulation in `model.md`; code
-comments only point to assumption IDs. After a change I search for the old
-name or number across the repo. A slow test (`test_results_2023`) fails if a
-result changes, so the README cannot silently fall behind.
+**What I do now.** Each kind of information lives in one place, and other files
+refer to it. A slow test (`test_results_2023`) fails if a result changes, so the
+README cannot fall behind unnoticed.

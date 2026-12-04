@@ -63,17 +63,19 @@ spread does not.
 
 **Limits of this check.**
 
-- Twelve points: a strong indication, not proof.
-- Spearman, not Pearson, because the relation is not expected to be a straight
-  line: the LP only lets the peak rise once holding it takes most of the
-  battery. (Pearson gives 0.86 and −0.15, the same conclusion.)
-- Season drives several things at once (less sun, higher demand). The
-  correlation supports the mechanism; the mechanism itself (energy that does
-  not fit in the battery) is what explains it.
+- One year (2023), so twelve monthly points. Running the same check on other
+  years, with different weather and prices, would show whether the pattern holds.
+- A correlation alone cannot separate things that all change with the season:
+  winter has less sun, higher demand and different prices at the same time.
+  What makes the explanation convincing is the mechanism: on the worst winter
+  days the energy above the threshold is close to the usable capacity, so
+  holding 72 kW leaves no energy for arbitrage.
 - October does not fit neatly: the LP goes 3 kW above the threshold with only
   52 kWh on the worst day. October also has a large price spread (124 EUR/MWh),
   so both may play a role there.
 
 **Side effect in summer.** In May–August the LP stays 18–26 kW below the RBC.
-The RBC's single threshold is set by the winter, so in summer it leaves peak
-savings unused that a lower threshold could have taken.
+The RBC's single threshold is set by the winter: at 52 kW it already held its
+threshold in April–August, but not in winter, so the scan picks 72 kW for the
+whole year. A separate threshold per season would probably keep most of the
+summer savings.
