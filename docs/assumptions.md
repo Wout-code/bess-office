@@ -254,13 +254,17 @@ Both models are costed with the same formula (`compute_financial_metrics` in
   - The fixed charges (transport standing charge €36.75/month, connection
     charge €22.09/month) are paid in every scenario, so they do not change the
     savings; absolute net costs are understated by ~€700/year.
-- **NET-9** — Export at the full day-ahead price: every exported kWh earns the
-  day-ahead price of that moment. Transport and energy tax are (correctly) not
-  refunded on export. In reality, large consumers are usually paid below the
-  day-ahead price for feed-in (supplier deduction, no net metering). This
-  overvalues export, and therefore larger PV systems (DATA-10) and any battery
-  arbitrage via export. A correction needs the actual feed-in price in a supplier contract,
-  which is not available for me. 
+  - **NET-9** — Export at the full day-ahead price: every exported kWh earns the
+    day-ahead price of that moment. There is no net metering: transport and
+    energy tax are paid on import but not refunded on export. In reality, large
+    consumers are usually paid below the day-ahead price for feed-in (supplier
+    deduction). This overvalues export, and therefore larger PV systems
+    (DATA-10). The effect on the battery savings goes both ways: discharging to
+    the grid earns less, but storing PV instead of exporting it becomes more
+    valuable, and the LP exports much less than the scenario without a battery
+    (14.7 vs. 40.5 MWh in 2023). The net effect is not calculated. A correction
+    needs the actual feed-in price in a supplier contract, which is not
+    available to me.
 
 ---
 

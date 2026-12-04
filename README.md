@@ -13,11 +13,14 @@ An open, transparent model for operating a battery (BESS) in an SME office build
 large-consumer grid connection (grootverbruik). At quarter-hour resolution over a full year, it compares:
 
 - **no battery**: the reference;
-- **RBC** (rule-based control): peak shaving with grid charging, threshold chosen for the lowest annual cost;
+- **RBC** (rule-based control): peak shaving with grid charging, with the threshold chosen for the lowest annual cost;
 - **LP**: linear optimization (Pyomo + HiGHS) that minimizes all cost components simultaneously.
 
 The inputs are public data: PVGIS (simulated PV), ENTSO-E (actual day-ahead prices NL) and the Liander
-standard profile for large-consumer offices (consumption). Every assumption has an ID in [`assumptions.md`](docs/assumptions.md).
+standard profile for large-consumer offices (consumption). Every assumption has an ID in
+[`assumptions.md`](docs/assumptions.md), grouped by topic: DATA (input data), BAT (battery), TIME (time
+and foresight), NET (grid and market) and ARCH (model structure). The text refers to them as, for
+example, (BAT-10).
 
 ## Reference case
 
@@ -32,15 +35,15 @@ typical LFP values (DATA-9).
 | PV | 190 kWp, south, 12° → 186.6 MWh/year |
 | Battery | Boltainer BOLT-241: 241 kWh / 99 kW, 90% round-trip efficiency (loss applied on charging), SoC 10–95% |
 | Prices | ENTSO-E day-ahead NL 2023 |
-| Tariffs | transport €0.0226/kWh, monthly peak €3.57/kW, energy tax (energiebelasting) €0.03735/kWh (marginal bracket, 2026 rate); GTV €3.74/kW not yet modeled (NET-8) |
+| Tariffs | transport €0.0226/kWh, monthly peak €3.57/kW, energy tax (energiebelasting) €0.03735/kWh (marginal bracket, 2026 rate); GTV €3.74/kW not modeled (NET-8) |
 | Battery wear | €0.04 per kWh discharged (BAT-10) |
 
 ## Results (2023)
 
 Net annual cost = energy + transport + energy tax + monthly peak + battery wear − export. Battery
-wear is priced at €0.04 per kWh discharged (BAT-10). Fixed charges, the higher tax brackets and
-VAT are the same in every scenario and left out (NET-5, NET-8), so absolute costs are understated
-but the savings are not.
+wear is priced at €0.04 per kWh discharged (BAT-10). Costs that are the same in every scenario
+(fixed charges, the higher tax brackets and VAT) are left out (NET-5, NET-8), so absolute costs
+are understated but the savings are not.
 
 | | No battery | RBC (72 kW) | LP |
 |---|---:|---:|---:|
@@ -50,18 +53,22 @@ but the savings are not.
 | Annual peak import | 96.5 kW | 72.0 kW | 84.6 kW |
 | Full cycles/year | – | 32 | 268 |
 
-The LP knows the entire year in advance: **€5,304 is a theoretical upper bound**, not an achievable saving.
-Payback period: not yet calculated (investment costs are not in the model yet).
+The LP knows the entire year in advance: **€5,304 is a theoretical upper bound**, not an
+achievable saving. Because battery wear is priced as the hardware cost spread over the cycle life
+(BAT-10), part of the investment is already in these savings; how much depends on how many cycles
+the battery reaches before it ages out. A payback period is therefore not simply investment ÷
+savings, and is not calculated here.
 
 ### Dispatch on two example days
 
 ![Dispatch of the RBC and the LP on 5 January and 2 July 2023](results/dispatch_days.png)
 
-- **5 January (winter, the LP's highest peak of the year):** the LP charges the battery overnight
+- **5 January (winter, the LP's highest import peak of the year):** the LP charges the battery overnight
   from about 14% to 95% at prices near 0 EUR/MWh, importing 85 kW, and discharges in the expensive
   morning and evening hours. The RBC holds import at 72 kW during the day and its battery barely
   drops below full. With no PV to charge from, the LP raises its monthly peak once so it can charge
-  fast every night; the arbitrage this allows earns more than the extra peak cost.
+  fast every night. The higher peak is paid once per month (about €46 in January), while the
+  cheap night charging pays off every day.
 - **2 July (lowest price of the year, −500 EUR/MWh):** the LP starts the day nearly empty and
   charges during the negative prices around midday, then discharges in the evening when prices
   are positive again. The RBC keeps its battery full for the next peak, so it cannot take the PV
@@ -104,12 +111,14 @@ Battery wear (€0.04/kWh discharged) is counted as a separate cost component; s
   day-ahead energy, minus ~€500 lower export revenue (the battery stores PV instead of exporting
   it), ~€1,200 from transport and tax, and ~€1,000 from the monthly peak; battery wear costs
   ~€2,200. The peak tariff is only ~6% of the annual cost without a battery, against ~60% for
-  electricity bought, so even eliminating all peak costs would yield at most €3,776/year.
+  electricity bought, so even eliminating all peak costs would yield at most €3,776/year (the
+  peak cost without a battery: the 12 monthly peaks × €3.57/kW).
 - **With wear priced, the RBC raises its threshold and cycles less (52 → 72 kW, 102 → 32 cycles).**
   At 52 kW an office's broad winter peak empties the usable 205 kWh before the end of the working
   day, so the RBC keeps grid import below 52 kW only in April–August, while discharging far more
   often. At 72 kW it keeps import below the threshold in every month (annual peak 96.5 → 72 kW) and
-  discharges only at the highest peaks.
+  discharges only at the highest peaks. A separate threshold per season would probably do better;
+  this is not tested.
 - **The LP raises its peak in winter to charge for arbitrage.** In October–January the LP goes
   above the RBC's 72 kW (84.6 kW in January); in the other months it stays below, so its total
   peak cost is still lower. Raising the monthly peak costs about €46 once in January, but lets the
@@ -137,19 +146,24 @@ Battery wear (€0.04/kWh discharged) is counted as a separate cost component; s
   That value counts hardware only and attributes all wear to cycling, an upper bound if calendar
   ageing dominates; with free wear the savings rise to €1,066 (RBC) and €8,264 (LP). Capacity fade
   itself is not modeled (BAT-3).
-- **GTV not modeled:** a lower annual peak would allow a smaller contracted capacity, which is
-  not counted. This undervalues the RBC most: in the base case it lowers the annual peak from
-  96.5 to 72 kW (LP: 84.6 kW), worth roughly €1,100/year (RBC) and €530/year (LP) at the GTV
-  tariff, before a safety margin (NET-8).
+- **GTV not modeled:** with a lower annual peak, the building could contract less grid capacity
+  (GTV). That saving is not counted, which undervalues the RBC most: it lowers the annual peak from
+  96.5 to 72 kW (LP: 84.6 kW), worth roughly €1,100/year (RBC) and €530/year (LP) before a safety
+  margin. It is left out because lowering the GTV is a contract decision with risk: the LP only
+  reaches 84.6 kW because it knows the whole year in advance, so in practice the peak could be
+  higher, and with grid congestion the capacity may not be available again later (NET-8).
 - **One price year, in-sample:** not tested whether other years turn out higher or lower (NET-4).
 - **Smoothed consumption profile:** an average of many buildings, so the value of peak reduction
   is probably underestimated (DATA-7).
 - **Energy tax at the marginal rate:** the higher rates on the first 50,000 kWh are paid in every
   scenario, so savings are unaffected, but absolute net costs are understated (NET-5).
-- **Battery specs not verified:** efficiency and SoC range are typical LFP values (DATA-9). Grid
-  tariffs are verified against the Liander 2026 tariff sheet (NET-8).
-- **Not modeled:** lower export price (NET-9), and simultaneous charging/discharging at negative
-  prices is measured but not excluded (BAT-8, ≤ €8/year).
+- **Battery efficiency and SoC range:** capacity and power come from the BOLT-241 datasheet;
+  efficiency and SoC range are not in it, and the manufacturer said they depend on the
+  application. The model uses typical LFP values (DATA-9). Grid tariffs are verified against the
+  Liander 2026 tariff sheet (NET-8).
+- **Not modeled:** export is paid at the full day-ahead price, while large consumers usually get
+  less in practice (NET-9). Simultaneous charging and discharging at negative prices is measured
+  but not excluded (BAT-8, ≤ €8/year).
 
 ## Data
 
@@ -175,7 +189,7 @@ HiGHS solver, are installed by `uv sync`.
 uv sync
 uv run main.py         # no battery, RBC, LP + degradation sensitivity → costs + plots
 uv run pytest          # fast tests
-uv run pytest -m slow  # checks the 2023 results in this README (takes minutes)
+uv run pytest -m slow  # checks the 2023 results in this README (~25 s)
 ```
 
 `main.py` takes about 2 minutes. The plots open in a window; close them to let the script finish.
@@ -192,7 +206,7 @@ how predictable the inputs are, using naive forecasts that copy an earlier value
 | Load | same time yesterday | 8.5% |
 | PV | same time yesterday | 47.0% |
 
-The load is a standard profile (DATA-6), smoother than a real building, so its
+The load is a standard profile (DATA-7), smoother than a real building, so its
 low forecast error would not carry over to a real office. Prices need no
 forecast within the day-ahead window, but that window covers only 11–35 h, so
 the optimizer cannot value a full battery at its end. That is an open question
@@ -206,4 +220,15 @@ imbalance prices.
 
 ## How this project was built
 
-The problem definition, the reference case, the choice of RBC vs. LP, the degradation sensitivity and the interpretation of the results are my own. I used Claude Code as a programming assistant for part of the implementation, tests and documentation. I have checked every modeling choice and assumption (see [assumptions.md](docs/assumptions.md)) myself and can justify them.
+The problem definition, the reference case, the
+choice of RBC vs. LP, the degradation sensitivity and the interpretation of the
+results are my own. I used Claude as a programming assistant for part of the
+implementation, tests and documentation. I have checked every modeling choice
+and assumption (see [assumptions.md](docs/assumptions.md)) myself and can
+justify them.
+
+An example: the first explanations for why the LP raises its peak in winter,
+including ones suggested by AI, did not hold up. A dispatch plot and a count of
+quarter-hours at the peak showed the actual mechanism: night-time charging for
+arbitrage. The full analysis is in [findings.md](docs/findings.md); the mistakes
+I made along the way are in [lessons-learned.md](docs/lessons-learned.md).

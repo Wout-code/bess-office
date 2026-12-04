@@ -1,8 +1,7 @@
 # Findings
 
-Background to the findings in the [README](../README.md): how each one was
-checked, with the data behind it. Each section names the script that
-reproduces its numbers.
+Background to one of the findings in the [README](../README.md): how it was checked, with the
+data behind it. The script that reproduces the numbers is named in the section.
 
 ---
 
@@ -61,8 +60,8 @@ compared per month:
 
 ![Peak difference against energy above the threshold and against price spread](../results/winter_peaks.png)
 
-Spearman correlation with the peak difference (rank-based, because the
-relation is not expected to be a straight line): 0.92 for the energy above the
+Spearman correlation with the peak difference (rank-based: it measures whether both rise
+together, without assuming a straight-line relation): 0.92 for the energy above the
 threshold, −0.24 for the price spread. December has the smallest price spread
 of the year and the LP still goes above 72 kW. **This rules out the price
 spread.**
@@ -111,6 +110,9 @@ and how many of those fall while the battery is charging.
 | Nov | 739 | 56% |
 | Dec | 899 | 50% |
 
+The 0.5 kW margin only absorbs solver rounding: with 0.01 or 1 kW the shares change by at most
+2 percentage points.
+
 Two things stand out:
 
 - The LP sits at its monthly peak in 17–30% of all quarter-hours. Once it pays
@@ -119,16 +121,17 @@ Two things stand out:
   of one moment.
 - In January, September and October most of that time is charging; in summer
   it is much less, because PV charges the battery. In November and December
-  about half is charging and half is the building's own demand, so the broad
-  peaks of step 2 play a part too, but charging is the larger one.
+  it is about half: the rest of the time the LP lets the building's own demand
+  run up to the peak instead of shaving it. Which of the two sets the peak
+  level in those months is not measured.
 
 **Limits of this analysis.**
 
 - One year (2023). Running the same checks on other years, with different
   weather and prices, would show whether the pattern holds.
-- The count shows when the LP sits at its peak, not exactly how much each use
-  is worth to it. The duals of the peak constraints would show that, but they
-  are not computed here.
+- The count shows how often the LP sits at its peak, not which quarter-hours
+  actually decide how high that peak is. The duals of the peak constraints
+  would show that, but they are not computed here.
 
 **Side effect in summer.** In May–August the LP stays 18–26 kW below the RBC.
 The RBC's single threshold is set by the winter: at 52 kW it already held its

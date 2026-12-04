@@ -34,6 +34,22 @@ winter the LP sits at its peak mostly while charging (see
 **What I do now.** Before I write down how the model does something, I look at
 what it actually does: a plot of a typical day, or a count over the whole year.
 
+## A hand-picked threshold for the baseline
+
+**What went wrong.** The RBC's discharge threshold was a fixed 99.4 kW: the
+building's demand peak. But PV lowers the grid import, so the import peak
+without a battery is only 96.5 kW, and the RBC almost never discharged. A
+hand-picked value like that is easy to get wrong, and a weak baseline makes the
+LP look better than it is.
+
+**How I found it.** In a code review of the RBC with Claude Code, together with
+a kWh/kW unit error that kept the RBC from ever shaving a peak.
+
+**What I do now.** The threshold is no longer chosen by hand. The RBC runs the
+full year for 25 thresholds (50–98 kW, steps of 2 kW) and keeps the one with
+the lowest annual cost (`select_rbc_threshold` in `financials.py`). The
+baseline gets its best setting, so the comparison is fair.
+
 ## Documentation that fell behind the code
 
 **What went wrong.** The same results were repeated in the README,

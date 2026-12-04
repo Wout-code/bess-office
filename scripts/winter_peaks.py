@@ -1,9 +1,8 @@
 """Why does the LP set a higher monthly peak than the RBC in October–January?
 
-Backs the finding in docs/findings.md ("Why the LP's peak rises in winter"):
-the LP lets its peak rise above the RBC threshold in winter because broad
-winter peaks make holding the threshold expensive, not because arbitrage pays
-more then. Per month it compares:
+Produces the numbers for docs/findings.md ("Why the LP's peak rises in winter").
+
+Step 2 of findings.md: per month it compares
 
 - the energy above the RBC threshold without a battery: what the battery would
   have to deliver to hold the threshold (month total and worst day);
@@ -13,6 +12,11 @@ more then. Per month it compares:
 It prints the table and the Pearson and Spearman correlations with the peak
 difference, and saves a scatter plot to results/winter_peaks.png. The plot
 shows Spearman only: the relation is not expected to be a straight line.
+
+Step 4 of findings.md: per month it counts the quarter-hours in which the LP's
+import is within 0.5 kW of its monthly peak, and the share of those while the
+battery is charging. The same share is printed for a 0.01 and 1 kW margin, to
+show that the margin only absorbs solver rounding.
 
 Usage: uv run python scripts/winter_peaks.py
 """
@@ -115,11 +119,23 @@ plot_path = RESULTS_DIR / "winter_peaks.png"
 fig.savefig(plot_path, dpi=150)
 print(f"\nPlot saved: {plot_path}")
 
-# On which days does the LP hit its monthly peak? How many of those quarter-hours are at the peak, and how many of those while charging?
-print()
-for m, group in lp.groupby(month):
+# Step 4: how many quarter-hours is the LP at its monthly peak, and which share of those while charging?
+# The margin absorbs solver rounding; the shares for 0.01 and 1 kW show the result does not depend on it.
+MARGINS_KW = (0.01, 0.5, 1.0)
+
+
+def at_peak_and_charging(group, margin_kw):
     lp_import_kw = group["grid_import_kwh"] / dt
-    at_peak = lp_import_kw >= lp_import_kw.max() - 0.5  # binnen 0,5 kW van de maandpiek
+    at_peak = lp_import_kw >= lp_import_kw.max() - margin_kw
     charging = (group.loc[at_peak, "charge_kwh"] / dt) > 1
-    print(f"{m}: peak {lp_import_kw.max():.0f} kW, {at_peak.sum()} quarter-hours at the peak, "
-          f"{charging.sum()} of them while charging")
+    return at_peak.sum(), charging.mean()
+
+
+print()
+print("Charging share at margin: " + ", ".join(f"{m} kW" for m in MARGINS_KW))
+for m, group in lp.groupby(month):
+    peak_kw = (group["grid_import_kwh"] / dt).max()
+    n_at_peak, _ = at_peak_and_charging(group, 0.5)
+    shares = [at_peak_and_charging(group, margin)[1] for margin in MARGINS_KW]
+    print(f"{m}: peak {peak_kw:.0f} kW, {n_at_peak} quarter-hours at the peak (0.5 kW), "
+          f"charging share " + " / ".join(f"{100 * s:.0f}%" for s in shares))
