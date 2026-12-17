@@ -247,3 +247,11 @@ I made along the way are in [lessons-learned.md](docs/lessons-learned.md).
 - **Its writing reads badly.** It is too compact and sometimes puts the
   emphasis on the wrong things. What it writes, for example in an assumption,
   often points in the right direction, but is still wrong.
+- **Tunnel vision: it stays inside the frame I give it.** It answers the
+  question as I asked it, but rarely asks whether it is the right question.
+  If I ask "how do I do X", it explains how to do X. It does not say that Y
+  would make more sense. Once it has chosen an approach, it keeps building on
+  it and refining it, instead of stepping back to check whether the direction
+  is still right. Alternatives come up only when I ask for them explicitly. Part of this is me
+  because a narrow question gives an narrow answer
+  
