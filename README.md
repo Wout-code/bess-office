@@ -243,7 +243,7 @@ I made along the way are in [lessons-learned.md](docs/lessons-learned.md).
   explaining where the figure comes from, and when I asked, the number did not
   always hold.
 - **It makes assumptions without making clear that they are assumptions.**
-- **It writes too much code and too many tests sometimes for what is needed.**
+- **It sometimes writes too much code and too many tests for what is needed.**
 - **Its writing reads badly.** It is too compact and sometimes puts the
   emphasis on the wrong things. What it writes, for example in an assumption,
   often points in the right direction, but is still wrong.
