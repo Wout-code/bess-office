@@ -232,3 +232,18 @@ including ones suggested by AI, did not hold up. A dispatch plot and a count of
 quarter-hours at the peak showed the actual mechanism: night-time charging for
 arbitrage. The full analysis is in [findings.md](docs/findings.md); the mistakes
 I made along the way are in [lessons-learned.md](docs/lessons-learned.md).
+
+### What I learned about working with AI
+
+- **It is not always up to date.** It does not always know the current rules
+  or the latest API versions.
+- **It states things too firmly.** It finds one example online and then
+  presents it as the way it should be done.
+- **It gives numbers without a source.** It will say 30% or 50% without
+  explaining where the figure comes from, and when I asked, the number did not
+  always hold.
+- **It makes assumptions without making clear that they are assumptions.**
+- **It writes too much code and too many tests sometimes for what is needed.**
+- **Its writing reads badly.** It is too compact and sometimes puts the
+  emphasis on the wrong things. What it writes, for example in an assumption,
+  often points in the right direction, but is still wrong.
