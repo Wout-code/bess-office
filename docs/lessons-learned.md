@@ -62,3 +62,18 @@ file I was changing.
 **What I do now.** Each kind of information lives in one place, and other files
 refer to it. A slow test (`test_results_2023`) fails if a result changes, so the
 README cannot fall behind unnoticed.
+
+## No architecture for parts that change
+
+**What went wrong.** I split the code into files per task, but did not think
+about which parts would later be swapped. The price source, the strategies
+and the battery are wired together directly, so using imbalance prices or a
+real battery means changing the core code.
+
+**How I found it.** While learning about modular software architecture, I
+recognised that my own code was not built that way, and checked it against
+the code with Claude.
+
+**What I do now.** Before I start, I name the parts that will change and give
+each one an interface (`Protocol` or `ABC`), so a new version is a new class,
+not an edit to existing code.
