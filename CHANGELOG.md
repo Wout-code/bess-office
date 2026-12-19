@@ -2,6 +2,8 @@
 
 All notable changes per version, newest first.
 
+## [Unreleased]
+
 ## [v1.1] - 2026-12-18
 Results unchanged (2023: RBC €461, LP €5,304).
 
