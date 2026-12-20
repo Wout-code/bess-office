@@ -89,9 +89,7 @@ def select_rbc_threshold(
     which favours the RBC.
     """
     cfg = CONFIG.dispatch
-    thresholds_kw = np.arange(
-        cfg.threshold_scan_min_kw, cfg.threshold_scan_max_kw + 1e-9, cfg.threshold_scan_step_kw
-    )
+    thresholds_kw = np.arange(cfg.threshold_scan_min_kw, cfg.threshold_scan_max_kw + 1e-9, cfg.threshold_scan_step_kw)
     net_cost_eur = {}
     for threshold_kw in thresholds_kw:
         result = run_baseline_dispatch(

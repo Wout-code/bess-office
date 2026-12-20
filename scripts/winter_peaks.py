@@ -70,22 +70,26 @@ ABOVE_DAY = "kWh above threshold (worst day)"
 SPREAD = "mean daily price spread (EUR/MWh)"
 PEAK_DIFF = "monthly peak LP - RBC (kW)"
 
-summary = pd.DataFrame({
-    ABOVE_MONTH: above_kwh.groupby(month).sum(),
-    ABOVE_DAY: above_per_day.groupby(level=0).max(),
-    SPREAD: spread.groupby(level=0).mean(),
-    PEAK_DIFF: monthly_peak_kw(lp) - monthly_peak_kw(rbc),
-})
+summary = pd.DataFrame(
+    {
+        ABOVE_MONTH: above_kwh.groupby(month).sum(),
+        ABOVE_DAY: above_per_day.groupby(level=0).max(),
+        SPREAD: spread.groupby(level=0).mean(),
+        PEAK_DIFF: monthly_peak_kw(lp) - monthly_peak_kw(rbc),
+    }
+)
 
 print(f"RBC threshold: {threshold_kw:.0f} kW, usable battery capacity: {usable_kwh:.1f} kWh")
 print(summary.round(0).to_string())
 print()
 # Twaalf maanden: een sterke aanwijzing, geen bewijs. Spearman kijkt alleen naar de volgorde
 # en neemt geen rechte lijn aan, wat past bij een verband met een drempel.
-correlations = pd.DataFrame({
-    method: summary.drop(columns=PEAK_DIFF).corrwith(summary[PEAK_DIFF], method=method)
-    for method in ("pearson", "spearman")
-})
+correlations = pd.DataFrame(
+    {
+        method: summary.drop(columns=PEAK_DIFF).corrwith(summary[PEAK_DIFF], method=method)
+        for method in ("pearson", "spearman")
+    }
+)
 print(f"Correlation with '{PEAK_DIFF}' (n = {len(summary)} months):")
 print(correlations.round(2).to_string())
 
@@ -99,16 +103,24 @@ for ax, column, xlabel in panels:
     ax.scatter(summary[column], summary[PEAK_DIFF], color="#2a78d6")
     for period, row in summary.iterrows():
         ax.annotate(
-            period.strftime("%b"), (row[column], row[PEAK_DIFF]),
-            xytext=(4, 4), textcoords="offset points", fontsize=8,
+            period.strftime("%b"),
+            (row[column], row[PEAK_DIFF]),
+            xytext=(4, 4),
+            textcoords="offset points",
+            fontsize=8,
         )
     ax.axhline(0, color="grey", linewidth=0.8)
     ax.set_xlabel(xlabel)
     ax.set_title(f"Spearman correlation {correlations.loc[column, 'spearman']:.2f}", fontsize=10)
 axes[0].axvline(usable_kwh, color="grey", linestyle="--", linewidth=0.8)
 axes[0].annotate(
-    "usable capacity", (usable_kwh, axes[0].get_ylim()[0]),
-    xytext=(-4, 4), textcoords="offset points", ha="right", fontsize=8, color="grey",
+    "usable capacity",
+    (usable_kwh, axes[0].get_ylim()[0]),
+    xytext=(-4, 4),
+    textcoords="offset points",
+    ha="right",
+    fontsize=8,
+    color="grey",
 )
 axes[0].set_ylabel(f"Monthly peak LP − RBC (kW)\n(> 0: LP above the {threshold_kw:.0f} kW threshold)")
 fig.suptitle("Why the LP's peak rises in winter (2023, one point per month)")
@@ -137,5 +149,7 @@ for m, group in lp.groupby(month):
     peak_kw = (group["grid_import_kwh"] / dt).max()
     n_at_peak, _ = at_peak_and_charging(group, 0.5)
     shares = [at_peak_and_charging(group, margin)[1] for margin in MARGINS_KW]
-    print(f"{m}: peak {peak_kw:.0f} kW, {n_at_peak} quarter-hours at the peak (0.5 kW), "
-          f"charging share " + " / ".join(f"{100 * s:.0f}%" for s in shares))
+    print(
+        f"{m}: peak {peak_kw:.0f} kW, {n_at_peak} quarter-hours at the peak (0.5 kW), "
+        f"charging share " + " / ".join(f"{100 * s:.0f}%" for s in shares)
+    )

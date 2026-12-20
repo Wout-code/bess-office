@@ -18,7 +18,7 @@ DT = 0.25  # hours per timestep (quarter-hour)
 STEPS_PER_DAY = int(24 / DT)
 TOL = 1e-6  # HiGHS works with a feasibility tolerance of ~1e-7
 
-CHEAP_HOURS = range(6)          # 20 EUR/MWh
+CHEAP_HOURS = range(6)  # 20 EUR/MWh
 EXPENSIVE_HOURS = range(17, 21)  # 250 EUR/MWh
 
 
@@ -76,8 +76,12 @@ def result(battery) -> pd.DataFrame:
 
 def test_lp_energy_balance_closes_every_step(result):
     balance = (
-        result["load_kwh"] + result["charge_kwh"] + result["grid_export_kwh"]
-        - result["pv_kwh"] - result["discharge_kwh"] - result["grid_import_kwh"]
+        result["load_kwh"]
+        + result["charge_kwh"]
+        + result["grid_export_kwh"]
+        - result["pv_kwh"]
+        - result["discharge_kwh"]
+        - result["grid_import_kwh"]
     )
     assert balance.abs().max() < TOL
     assert result["grid_export_kwh"].max() > 0  # scenario also covers export

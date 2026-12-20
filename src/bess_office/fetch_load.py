@@ -60,9 +60,7 @@ def get_relative_profile() -> pd.Series:
     # so it has no real DST irregularity (DATA-6). The missing hour in March
     # is shifted forward; the double hour in October is assigned to summer
     # time. Pragmatic for a normalized pattern, not for a real measurement.
-    df.index = df.index.tz_localize(
-        "Europe/Amsterdam", nonexistent="shift_forward", ambiguous=True
-    )
+    df.index = df.index.tz_localize("Europe/Amsterdam", nonexistent="shift_forward", ambiguous=True)
     # Shifting forward in March creates duplicate timestamps; for a synthetic
     # profile neither one is "correct", so keep the first.
     df = df[~df.index.duplicated(keep="first")]
@@ -72,9 +70,7 @@ def get_relative_profile() -> pd.Series:
     return df["WAARDE"] / df["WAARDE"].max()
 
 
-def derive_peak_kwh_per_quarter(
-    area_m2: float, annual_kwh_per_m2: float, relative_profile: pd.Series
-) -> float:
+def derive_peak_kwh_per_quarter(area_m2: float, annual_kwh_per_m2: float, relative_profile: pd.Series) -> float:
     """
     Derive peak_kwh_per_quarter from a building's target annual consumption
     and this profile's shape.

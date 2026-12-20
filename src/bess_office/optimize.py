@@ -89,18 +89,14 @@ def run_lp_dispatch(
         If the solver does not return an optimal solution.
     """
     if not (pv_kwh.index.equals(load_kwh.index) and pv_kwh.index.equals(prices_eur_mwh.index)):
-        raise ValueError(
-            "pv_kwh, load_kwh and prices_eur_mwh must share the same index."
-        )
+        raise ValueError("pv_kwh, load_kwh and prices_eur_mwh must share the same index.")
     if grid_tariff.transport_tariff_eur_per_kwh is None:
         raise ValueError(
-            "grid_tariff.transport_tariff_eur_per_kwh is None "
-            "-- set it in GridTariffConfig before running the LP."
+            "grid_tariff.transport_tariff_eur_per_kwh is None -- set it in GridTariffConfig before running the LP."
         )
     if grid_tariff.monthly_peak_tariff_eur_per_kw is None:
         raise ValueError(
-            "grid_tariff.monthly_peak_tariff_eur_per_kw is None "
-            "-- set it in GridTariffConfig before running the LP."
+            "grid_tariff.monthly_peak_tariff_eur_per_kw is None -- set it in GridTariffConfig before running the LP."
         )
 
     timestamps = list(pv_kwh.index)
@@ -179,9 +175,7 @@ def run_lp_dispatch(
     solver_result = solver.solve(model, tee=False)
 
     if solver_result.solver.termination_condition != pyo.TerminationCondition.optimal:
-        raise RuntimeError(
-            f"LP not solved to optimality: {solver_result.solver.termination_condition}"
-        )
+        raise RuntimeError(f"LP not solved to optimality: {solver_result.solver.termination_condition}")
 
     records = []
     for t, timestamp in enumerate(timestamps):
@@ -245,33 +239,27 @@ if __name__ == "__main__":
     day_pattern = np.clip(5 * np.sin((hour_of_day - 6) / 12 * np.pi), 0, None)
     pv = pd.Series(day_pattern, index=hours)
 
-    load_pattern = np.array(
-        [2, 2, 2, 2, 2, 3, 5, 6, 4, 3, 3, 3, 3, 3, 3, 4, 6, 7, 6, 4, 3, 2, 2, 2]
-    )
+    load_pattern = np.array([2, 2, 2, 2, 2, 3, 5, 6, 4, 3, 3, 3, 3, 3, 3, 4, 6, 7, 6, 4, 3, 2, 2, 2])
     load = pd.Series(np.tile(load_pattern, 10), index=hours)
 
     rng = np.random.default_rng(seed=0)
     price_pattern = np.array(
-        [50, 48, 45, 44, 45, 50, 70, 90, 80, 60, 55, 50,
-         48, 50, 55, 65, 100, 120, 95, 70, 60, 55, 52, 50]
+        [50, 48, 45, 44, 45, 50, 70, 90, 80, 60, 55, 50, 48, 50, 55, 65, 100, 120, 95, 70, 60, 55, 52, 50]
     )
-    prices = pd.Series(
-        np.tile(price_pattern, 10) + rng.normal(0, 3, 24 * 10), index=hours
-    )
+    prices = pd.Series(np.tile(price_pattern, 10) + rng.normal(0, 3, 24 * 10), index=hours)
 
     battery = BatteryConfig(capacity_kwh=10, power_kw=5)
     grid_tariff = GridTariffConfig(
-        transport_tariff_eur_per_kwh=0.02,       # placeholder, NOT a real Liander tariff
-        monthly_peak_tariff_eur_per_kw=5.0,      # placeholder, NOT a real Liander tariff
+        transport_tariff_eur_per_kwh=0.02,  # placeholder, NOT a real Liander tariff
+        monthly_peak_tariff_eur_per_kw=5.0,  # placeholder, NOT a real Liander tariff
     )
 
     result = run_lp_dispatch(pv, load, prices, battery, grid_tariff, timestep_hours=1.0)
     print(result)
 
-    energy_cost = (
-        (result["grid_import_kwh"] - result["grid_export_kwh"]) * prices.values / 1000
-        + result["grid_import_kwh"] * grid_tariff.transport_tariff_eur_per_kwh
-    )
+    energy_cost = (result["grid_import_kwh"] - result["grid_export_kwh"]) * prices.values / 1000 + result[
+        "grid_import_kwh"
+    ] * grid_tariff.transport_tariff_eur_per_kwh
     monthly_peak = (result["grid_import_kwh"] / 1.0).groupby(result.index.to_period("M")).max()
     peak_cost = monthly_peak.sum() * grid_tariff.monthly_peak_tariff_eur_per_kw
 

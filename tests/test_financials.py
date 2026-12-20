@@ -47,12 +47,12 @@ def test_cost_per_component():
     costs = compute_financial_metrics(result, prices_eur_mwh, TARIFF, BATTERY, timestep_hours=DT)
 
     # Expected, per component:
-    energy = 10 * 0.10           # import x price
-    export = 4 * 0.05            # export x price (revenue, subtracted)
-    transport = 10 * 0.02        # import only
-    tax = 10 * 0.04              # import only, export does not reduce it (NET-5)
-    wear = 5 * 0.05              # discharge only (BAT-10)
-    peak = (10 / DT) * 4.0       # 10 kWh in a quarter-hour = 40 kW, x 4 EUR/kW
+    energy = 10 * 0.10  # import x price
+    export = 4 * 0.05  # export x price (revenue, subtracted)
+    transport = 10 * 0.02  # import only
+    tax = 10 * 0.04  # import only, export does not reduce it (NET-5)
+    wear = 5 * 0.05  # discharge only (BAT-10)
+    peak = (10 / DT) * 4.0  # 10 kWh in a quarter-hour = 40 kW, x 4 EUR/kW
 
     assert costs["import_cost_eur"] == pytest.approx(energy)
     assert costs["export_revenue_eur"] == pytest.approx(export)

@@ -90,7 +90,11 @@ def test_rbc_import_never_exceeds_threshold_with_enough_soc(battery):
     assert result["grid_import_kwh"].div(DT).max() <= THRESHOLD_KW + 1e-9
     # Energy balance closes per step.
     balance = (
-        result["pv_kwh"] + result["discharge_kwh"] + result["grid_import_kwh"]
-        - result["load_kwh"] - result["charge_kwh"] - result["grid_export_kwh"]
+        result["pv_kwh"]
+        + result["discharge_kwh"]
+        + result["grid_import_kwh"]
+        - result["load_kwh"]
+        - result["charge_kwh"]
+        - result["grid_export_kwh"]
     )
     assert balance.abs().max() < 1e-9

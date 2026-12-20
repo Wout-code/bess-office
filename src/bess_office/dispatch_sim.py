@@ -67,8 +67,7 @@ def run_baseline_dispatch(
     """
     if not pv_kwh.index.equals(load_kwh.index):
         raise ValueError(
-            "pv_kwh and load_kwh must share the same index. "
-            "Resample/align both series before calling this function."
+            "pv_kwh and load_kwh must share the same index. Resample/align both series before calling this function."
         )
 
     min_soc = battery.min_soc_fraction * battery.capacity_kwh
@@ -133,9 +132,7 @@ def run_baseline_dispatch(
     return pd.DataFrame(records).set_index("timestamp")
 
 
-def compute_dispatch_metrics(
-    result: pd.DataFrame, peak_threshold_kw: float, timestep_hours: float
-) -> dict:
+def compute_dispatch_metrics(result: pd.DataFrame, peak_threshold_kw: float, timestep_hours: float) -> dict:
     """
     Summarize a dispatch result: peak import with and without battery, and
     PV self-consumption.
