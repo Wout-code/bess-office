@@ -20,6 +20,8 @@ model as in assumptions.md: one power limit for both directions (BAT-1),
 losses on charging only (BAT-2), SoC between min and max.
 """
 
+from typing import cast
+
 import pandas as pd
 
 from bess_office.config import BatteryConfig
@@ -67,8 +69,7 @@ def run_baseline_dispatch(
     """
     if not pv_kwh.index.equals(load_kwh.index):
         raise ValueError(
-            "pv_kwh and load_kwh must share the same index. "
-            "Resample/align both series before calling this function."
+            "pv_kwh and load_kwh must share the same index. Resample/align both series before calling this function."
         )
 
     min_soc = battery.min_soc_fraction * battery.capacity_kwh
@@ -80,7 +81,7 @@ def run_baseline_dispatch(
     records = []
 
     for timestamp, pv in pv_kwh.items():
-        load = load_kwh.loc[timestamp]
+        load = load_kwh.loc[cast(pd.Timestamp, timestamp)]
         surplus = pv - load  # > 0: PV surplus, < 0: deficit
 
         charge = 0.0
@@ -133,9 +134,7 @@ def run_baseline_dispatch(
     return pd.DataFrame(records).set_index("timestamp")
 
 
-def compute_dispatch_metrics(
-    result: pd.DataFrame, peak_threshold_kw: float, timestep_hours: float
-) -> dict:
+def compute_dispatch_metrics(result: pd.DataFrame, peak_threshold_kw: float, timestep_hours: float) -> dict:
     """
     Summarize a dispatch result: peak import with and without battery, and
     PV self-consumption.

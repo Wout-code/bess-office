@@ -72,6 +72,7 @@ def get_day_ahead_prices(
 
     # Both routes (cache and fresh fetch) end up tz-aware in Europe/Amsterdam,
     # like fetch_load.py and fetch_pv.py (DATA-1).
+    assert isinstance(prices.index, pd.DatetimeIndex)
     prices.index = prices.index.tz_convert("Europe/Amsterdam")
 
     return prices

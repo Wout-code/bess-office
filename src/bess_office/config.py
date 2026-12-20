@@ -11,8 +11,8 @@ class BatteryConfig:
     capacity_kwh: float = 241.0
     power_kw: float = 99.0
     round_trip_efficiency: float = 0.90  # not in datasheet, typical LFP value (DATA-9)
-    min_soc_fraction: float = 0.10       # not in datasheet, typical LFP value (DATA-9)
-    max_soc_fraction: float = 0.95       # not in datasheet, typical LFP value (DATA-9)
+    min_soc_fraction: float = 0.10  # not in datasheet, typical LFP value (DATA-9)
+    max_soc_fraction: float = 0.95  # not in datasheet, typical LFP value (DATA-9)
     initial_soc_fraction: float = 0.50
     # EUR per kWh DISCHARGED, used in the LP objective and in
     # main.compute_financial_metrics (BAT-10).
@@ -38,6 +38,7 @@ class PVConfig:
     year: int = 2023
     save_raw: bool = True
 
+
 @dataclass
 class BuildingConfig:
     # Hypothetical large-consumer office (DATA-8). The peak is not set here:
@@ -50,12 +51,14 @@ class BuildingConfig:
 @dataclass
 class SimConfig:
     """Settings shared by both dispatch_sim and optimize."""
+
     timestep_hours: float = 0.25  # 15 minutes for the capacity tariff
 
 
 @dataclass
 class DispatchConfig:
     """Rule-based dispatch (dispatch_sim.py) specific settings."""
+
     # The RBC uses one fixed threshold for the whole year. It is not set by
     # hand: main.py scans min..max (inclusive) in steps of step_kw and picks
     # the threshold with the lowest annual net cost (NET-4).
@@ -78,11 +81,12 @@ class GridTariffConfig:
 
     Figures verified against the 2026 tariff sheet (NET-8).
     """
+
     # EUR per kWh imported, independent of the peak.
-    transport_tariff_eur_per_kwh: float | None = 0.0226
+    transport_tariff_eur_per_kwh: float = 0.0226
 
     # EUR per kW of the highest quarter-hour import, per calendar month.
-    monthly_peak_tariff_eur_per_kw: float | None = 3.57
+    monthly_peak_tariff_eur_per_kw: float = 3.57
 
     # EUR per kWh imported, marginal bracket, 2026, excl. VAT (NET-5).
     energy_tax_eur_per_kwh: float = 0.03735
@@ -101,9 +105,7 @@ class ProjectConfig:
     dispatch: DispatchConfig = field(default_factory=DispatchConfig)
     grid_tariff: GridTariffConfig = field(default_factory=GridTariffConfig)
 
-    data_dir: Path = field(
-        default_factory=lambda: Path(__file__).parent.parent.parent / "data"
-    )
+    data_dir: Path = field(default_factory=lambda: Path(__file__).parent.parent.parent / "data")
 
 
 CONFIG = ProjectConfig()

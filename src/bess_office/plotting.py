@@ -2,6 +2,7 @@
 
 from datetime import date
 from pathlib import Path
+from typing import cast
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
@@ -202,7 +203,9 @@ def plot_savings_breakdown(
     width = 0.8 / n
     x = range(len(SAVINGS_COMPONENTS))
 
-    fig, ax = plt.subplots(figsize=(9, 5.5), facecolor=SURFACE)  # wide enough that labels of adjacent bars don't overlap
+    fig, ax = plt.subplots(
+        figsize=(9, 5.5), facecolor=SURFACE
+    )  # wide enough that labels of adjacent bars don't overlap
     ax.set_facecolor(SURFACE)
 
     for j, (label, colour) in enumerate(zip(labels, SCENARIO_COLOURS)):
@@ -216,7 +219,12 @@ def plot_savings_breakdown(
         total = reference["net_cost_eur"] - fin["net_cost_eur"]
         offsets = [i + (j - (n - 1) / 2) * width for i in x]
         bars = ax.bar(
-            offsets, savings, width, color=colour, edgecolor=SURFACE, linewidth=2,
+            offsets,
+            savings,
+            width,
+            color=colour,
+            edgecolor=SURFACE,
+            linewidth=2,
             label=f"{label}: total €{total:,.0f}/year",
         )
         for bar, value in zip(bars, savings):
@@ -236,8 +244,7 @@ def plot_savings_breakdown(
     _style_axes(ax)
     ax.set_xticks(list(x), [lbl for _, lbl in SAVINGS_COMPONENTS], color=TEXT_PRIMARY)
 
-    ax.set_ylabel("Change vs. no battery, EUR per year\n(+ saving, − extra cost or lost revenue)",
-                  color=TEXT_SECONDARY)
+    ax.set_ylabel("Change vs. no battery, EUR per year\n(+ saving, − extra cost or lost revenue)", color=TEXT_SECONDARY)
     ax.set_title(
         f"Where the savings come from\n(battery wear €{wear_cost_eur_per_kwh:.2f}/kWh discharged; "
         "2023 prices and PV, 2026 tariffs)",
@@ -261,6 +268,7 @@ def plot_savings_breakdown(
     fig.tight_layout(rect=(0, 0.07, 1, 1))  # leave room for the explanation
     return _save(fig, path, show, layout=False)
 
+
 def pick_example_days(lp_result: pd.DataFrame, prices_eur_mwh: pd.Series) -> dict[str, date]:
     """
     Choose the two days shown in plot_dispatch_days, by rule rather than by
@@ -272,8 +280,8 @@ def pick_example_days(lp_result: pd.DataFrame, prices_eur_mwh: pd.Series) -> dic
         Column title -> day: the day of the LP's highest import of the year,
         and the day with the lowest price.
     """
-    peak_moment = lp_result["grid_import_kwh"].idxmax()
-    lowest_moment = prices_eur_mwh.idxmin()
+    peak_moment = cast(pd.Timestamp, lp_result["grid_import_kwh"].idxmax())
+    lowest_moment = cast(pd.Timestamp, prices_eur_mwh.idxmin())
     return {
         "LP sets its highest import peak of the year": peak_moment.date(),
         f"Lowest price of the year ({prices_eur_mwh.min():.0f} EUR/MWh)": lowest_moment.date(),
@@ -326,7 +334,12 @@ def plot_dispatch_days(
     pv_colour = "#eda100"
 
     fig, axes = plt.subplots(
-        3, len(days), figsize=(5.5 * len(days), 8), sharex="col", sharey="row", facecolor=SURFACE,
+        3,
+        len(days),
+        figsize=(5.5 * len(days), 8),
+        sharex="col",
+        sharey="row",
+        facecolor=SURFACE,
         gridspec_kw={"height_ratios": [1, 2, 1.4]},
     )
     if len(days) == 1:
@@ -335,6 +348,7 @@ def plot_dispatch_days(
     for col, (title, day) in enumerate(days.items()):
         day_str = day.isoformat()
         rbc, lp, price = rbc_result.loc[day_str], lp_result.loc[day_str], prices_eur_mwh.loc[day_str]
+        assert isinstance(lp.index, pd.DatetimeIndex)  # tz-aware (DATA-1)
         ax_price, ax_power, ax_soc = axes[:, col]
 
         # Price: hourly in 2023, so drawn as steps (DATA-2).
@@ -346,21 +360,40 @@ def plot_dispatch_days(
         ax_power.fill_between(
             lp.index, lp["pv_kwh"] / timestep_hours, step="post", color=pv_colour, alpha=0.25, label="PV"
         )
-        ax_power.step(lp.index, lp["load_kwh"] / timestep_hours, where="post", color=TEXT_SECONDARY,
-                      linewidth=1.0, label="Demand")
-        ax_power.step(rbc.index, rbc["grid_import_kwh"] / timestep_hours, where="post", color=rbc_colour,
-                      linewidth=1.8, label="Grid import, RBC")
-        ax_power.step(lp.index, lp["grid_import_kwh"] / timestep_hours, where="post", color=lp_colour,
-                      linewidth=1.8, label="Grid import, LP")
+        ax_power.step(
+            lp.index, lp["load_kwh"] / timestep_hours, where="post", color=TEXT_SECONDARY, linewidth=1.0, label="Demand"
+        )
+        ax_power.step(
+            rbc.index,
+            rbc["grid_import_kwh"] / timestep_hours,
+            where="post",
+            color=rbc_colour,
+            linewidth=1.8,
+            label="Grid import, RBC",
+        )
+        ax_power.step(
+            lp.index,
+            lp["grid_import_kwh"] / timestep_hours,
+            where="post",
+            color=lp_colour,
+            linewidth=1.8,
+            label="Grid import, LP",
+        )
         ax_power.axhline(threshold_kw, color=TEXT_SECONDARY, linestyle="--", linewidth=0.8)
-        ax_power.annotate(f"RBC threshold {threshold_kw:.0f} kW", (lp.index[0], threshold_kw),
-                          xytext=(2, 3), textcoords="offset points", fontsize=8, color=TEXT_SECONDARY)
+        ax_power.annotate(
+            f"RBC threshold {threshold_kw:.0f} kW",
+            (lp.index[0], threshold_kw),
+            xytext=(2, 3),
+            textcoords="offset points",
+            fontsize=8,
+            color=TEXT_SECONDARY,
+        )
 
         # State of charge as a share of capacity, with the SoC limits (DATA-9).
-        ax_soc.plot(rbc.index, 100 * rbc["soc_kwh"] / battery.capacity_kwh, color=rbc_colour,
-                    linewidth=1.8, label="RBC")
-        ax_soc.plot(lp.index, 100 * lp["soc_kwh"] / battery.capacity_kwh, color=lp_colour,
-                    linewidth=1.8, label="LP")
+        ax_soc.plot(
+            rbc.index, 100 * rbc["soc_kwh"] / battery.capacity_kwh, color=rbc_colour, linewidth=1.8, label="RBC"
+        )
+        ax_soc.plot(lp.index, 100 * lp["soc_kwh"] / battery.capacity_kwh, color=lp_colour, linewidth=1.8, label="LP")
         for limit in (battery.min_soc_fraction, battery.max_soc_fraction):
             ax_soc.axhline(100 * limit, color=TEXT_SECONDARY, linestyle=":", linewidth=0.8)
 

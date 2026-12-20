@@ -18,13 +18,25 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ipykernel>=7.3.0",
+    "mypy>=2.5.0",
     "nbstripout>=0.9.1",
+    "pandas-stubs>=3.1.2.261202",
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notebooks"]  
+
+[[tool.mypy.overrides]]
+# geen stubs of py.typed beschikbaar voor deze pakketten
+module = ["pyomo.*", "pvlib.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 markers = ["slow: runs the full 2023 year (uv run pytest -m slow)"]

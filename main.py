@@ -20,6 +20,7 @@ cost and savings breakdown plots. Run with `uv run main.py`.
 import dataclasses
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pandas as pd
 
 from bess_office.config import CONFIG, BatteryConfig
@@ -33,7 +34,6 @@ from bess_office.plotting import (
     plot_dispatch_days,
     plot_savings_breakdown,
 )
-import matplotlib.pyplot as plt
 
 RESULTS_DIR = Path(__file__).parent / "results"
 
@@ -71,8 +71,10 @@ def main() -> None:
 
     surplus = pv_quarter - load
 
-    print(f"Using peak_kwh_per_quarter: {peak_kwh_per_quarter:.2f} kWh "
-          f"(from {CONFIG.building.area_m2:.0f} m2 x {CONFIG.building.annual_kwh_per_m2:.0f} kWh/m2/year)")
+    print(
+        f"Using peak_kwh_per_quarter: {peak_kwh_per_quarter:.2f} kWh "
+        f"(from {CONFIG.building.area_m2:.0f} m2 x {CONFIG.building.annual_kwh_per_m2:.0f} kWh/m2/year)"
+    )
     print(f"Timesteps with PV surplus: {(surplus > 0).sum()} of {len(surplus)}")
     print()
 
@@ -147,9 +149,7 @@ def main() -> None:
     # --- Comparison RBC vs. LP ---
     print("=== Comparison RBC vs. LP ===")
     cost_savings = rbc_financials["net_cost_eur"] - lp_financials["net_cost_eur"]
-    cost_savings_pct = (
-        100 * cost_savings / rbc_financials["net_cost_eur"] if rbc_financials["net_cost_eur"] else 0.0
-    )
+    cost_savings_pct = 100 * cost_savings / rbc_financials["net_cost_eur"] if rbc_financials["net_cost_eur"] else 0.0
     print(
         f"Peak reduction LP vs. RBC: "
         f"{rbc_metrics['peak_import_with_battery_kw'] - lp_metrics['peak_import_with_battery_kw']:.2f} kW"
@@ -184,11 +184,18 @@ def main() -> None:
                 pv_quarter, load, prices_quarter, battery_d, CONFIG.grid_tariff, CONFIG.sim.timestep_hours
             )
             rbc_result_d = run_baseline_dispatch(
-                pv_quarter, load, battery_d, peak_threshold_kw=rbc_threshold_kw_d,
+                pv_quarter,
+                load,
+                battery_d,
+                peak_threshold_kw=rbc_threshold_kw_d,
                 timestep_hours=CONFIG.sim.timestep_hours,
             )
             lp_result_d = run_lp_dispatch(
-                pv_quarter, load, prices_quarter, battery_d, CONFIG.grid_tariff,
+                pv_quarter,
+                load,
+                prices_quarter,
+                battery_d,
+                CONFIG.grid_tariff,
                 timestep_hours=CONFIG.sim.timestep_hours,
             )
         rbc_financials_d = compute_financial_metrics(
@@ -206,9 +213,7 @@ def main() -> None:
             f"{no_battery_financials['net_cost_eur'] - lp_financials_d['net_cost_eur']:>12.2f}"
             f"{equivalent_full_cycles(lp_result_d, battery_d):>14.0f}"
         )
-        simultaneous_per_cost[degradation_cost] = simultaneous_charge_discharge(
-            lp_result_d, prices_quarter, battery_d
-        )
+        simultaneous_per_cost[degradation_cost] = simultaneous_charge_discharge(lp_result_d, prices_quarter, battery_d)
     print()
 
     # --- BAT-8: simultaneous charging and discharging in the LP, per degradation
