@@ -20,6 +20,7 @@ cost and savings breakdown plots. Run with `uv run main.py`.
 import dataclasses
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pandas as pd
 
 from bess_office.config import CONFIG, BatteryConfig
@@ -33,7 +34,6 @@ from bess_office.plotting import (
     plot_dispatch_days,
     plot_savings_breakdown,
 )
-import matplotlib.pyplot as plt
 
 RESULTS_DIR = Path(__file__).parent / "results"
 
