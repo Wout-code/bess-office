@@ -260,6 +260,7 @@ if __name__ == "__main__":
     energy_cost = (result["grid_import_kwh"] - result["grid_export_kwh"]) * prices.values / 1000 + result[
         "grid_import_kwh"
     ] * grid_tariff.transport_tariff_eur_per_kwh
+    assert isinstance(result.index, pd.DatetimeIndex)
     monthly_peak = (result["grid_import_kwh"] / 1.0).groupby(result.index.to_period("M")).max()
     peak_cost = monthly_peak.sum() * grid_tariff.monthly_peak_tariff_eur_per_kw
 

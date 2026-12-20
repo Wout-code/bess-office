@@ -5,6 +5,8 @@ dispatch_sim.py has no prices (ARCH-1); optimize.py has its costs inside the
 objective (ARCH-4); this module recomputes both with the same formula.
 """
 
+from typing import cast
+
 import numpy as np
 import pandas as pd
 
@@ -47,6 +49,7 @@ def compute_financial_metrics(
 
     # Monthly peak: kWh per timestep -> kW, highest per calendar month.
     peak_import_kw_per_step = result["grid_import_kwh"] / timestep_hours
+    assert isinstance(result.index, pd.DatetimeIndex)  # tz-aware (DATA-1)
     monthly_peak_kw = peak_import_kw_per_step.groupby(result.index.tz_localize(None).to_period("M")).max()
     peak_cost = monthly_peak_kw.sum() * grid_tariff.monthly_peak_tariff_eur_per_kw
 
@@ -98,4 +101,4 @@ def select_rbc_threshold(
         financials = compute_financial_metrics(result, prices_eur_mwh, grid_tariff, battery, timestep_hours)
         net_cost_eur[float(threshold_kw)] = financials["net_cost_eur"]
     scan = pd.Series(net_cost_eur, name="net_cost_eur")
-    return float(scan.idxmin()), scan
+    return float(cast(float, scan.idxmin())), scan

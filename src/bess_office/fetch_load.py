@@ -60,6 +60,7 @@ def get_relative_profile() -> pd.Series:
     # so it has no real DST irregularity (DATA-6). The missing hour in March
     # is shifted forward; the double hour in October is assigned to summer
     # time. Pragmatic for a normalized pattern, not for a real measurement.
+    assert isinstance(df.index, pd.DatetimeIndex)
     df.index = df.index.tz_localize("Europe/Amsterdam", nonexistent="shift_forward", ambiguous=True)
     # Shifting forward in March creates duplicate timestamps; for a synthetic
     # profile neither one is "correct", so keep the first.

@@ -20,6 +20,8 @@ model as in assumptions.md: one power limit for both directions (BAT-1),
 losses on charging only (BAT-2), SoC between min and max.
 """
 
+from typing import cast
+
 import pandas as pd
 
 from bess_office.config import BatteryConfig
@@ -79,7 +81,7 @@ def run_baseline_dispatch(
     records = []
 
     for timestamp, pv in pv_kwh.items():
-        load = load_kwh.loc[timestamp]
+        load = load_kwh.loc[cast(pd.Timestamp, timestamp)]
         surplus = pv - load  # > 0: PV surplus, < 0: deficit
 
         charge = 0.0

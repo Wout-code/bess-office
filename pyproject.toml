@@ -33,6 +33,11 @@ build-backend = "hatchling.build"
 line-length = 120
 extend-exclude = ["notebooks"]  
 
+[[tool.mypy.overrides]]
+# geen stubs of py.typed beschikbaar voor deze pakketten
+module = ["pyomo.*", "pvlib.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 markers = ["slow: runs the full 2023 year (uv run pytest -m slow)"]
 addopts = "-m 'not slow'"

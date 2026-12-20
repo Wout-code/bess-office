@@ -2,6 +2,7 @@
 
 from datetime import date
 from pathlib import Path
+from typing import cast
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
@@ -279,8 +280,8 @@ def pick_example_days(lp_result: pd.DataFrame, prices_eur_mwh: pd.Series) -> dic
         Column title -> day: the day of the LP's highest import of the year,
         and the day with the lowest price.
     """
-    peak_moment = lp_result["grid_import_kwh"].idxmax()
-    lowest_moment = prices_eur_mwh.idxmin()
+    peak_moment = cast(pd.Timestamp, lp_result["grid_import_kwh"].idxmax())
+    lowest_moment = cast(pd.Timestamp, prices_eur_mwh.idxmin())
     return {
         "LP sets its highest import peak of the year": peak_moment.date(),
         f"Lowest price of the year ({prices_eur_mwh.min():.0f} EUR/MWh)": lowest_moment.date(),
@@ -347,6 +348,7 @@ def plot_dispatch_days(
     for col, (title, day) in enumerate(days.items()):
         day_str = day.isoformat()
         rbc, lp, price = rbc_result.loc[day_str], lp_result.loc[day_str], prices_eur_mwh.loc[day_str]
+        assert isinstance(lp.index, pd.DatetimeIndex)  # tz-aware (DATA-1)
         ax_price, ax_power, ax_soc = axes[:, col]
 
         # Price: hourly in 2023, so drawn as steps (DATA-2).
