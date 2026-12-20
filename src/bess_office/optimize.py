@@ -83,21 +83,12 @@ def run_lp_dispatch(
     Raises
     ------
     ValueError
-        If the three input series do not share the same index, or if
-        transport_tariff_eur_per_kwh or monthly_peak_tariff_eur_per_kw is None.
+        If the three input series do not share the same index.
     RuntimeError
         If the solver does not return an optimal solution.
     """
     if not (pv_kwh.index.equals(load_kwh.index) and pv_kwh.index.equals(prices_eur_mwh.index)):
         raise ValueError("pv_kwh, load_kwh and prices_eur_mwh must share the same index.")
-    if grid_tariff.transport_tariff_eur_per_kwh is None:
-        raise ValueError(
-            "grid_tariff.transport_tariff_eur_per_kwh is None -- set it in GridTariffConfig before running the LP."
-        )
-    if grid_tariff.monthly_peak_tariff_eur_per_kw is None:
-        raise ValueError(
-            "grid_tariff.monthly_peak_tariff_eur_per_kw is None -- set it in GridTariffConfig before running the LP."
-        )
 
     timestamps = list(pv_kwh.index)
     prices_eur_kwh = (prices_eur_mwh / 1000).to_numpy()  # EUR/MWh -> EUR/kWh

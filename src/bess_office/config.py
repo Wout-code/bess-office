@@ -83,10 +83,10 @@ class GridTariffConfig:
     """
 
     # EUR per kWh imported, independent of the peak.
-    transport_tariff_eur_per_kwh: float | None = 0.0226
+    transport_tariff_eur_per_kwh: float = 0.0226
 
     # EUR per kW of the highest quarter-hour import, per calendar month.
-    monthly_peak_tariff_eur_per_kw: float | None = 3.57
+    monthly_peak_tariff_eur_per_kw: float = 3.57
 
     # EUR per kWh imported, marginal bracket, 2026, excl. VAT (NET-5).
     energy_tax_eur_per_kwh: float = 0.03735
