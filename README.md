@@ -1,7 +1,7 @@
 # bess-office
 
-> **Status: v1.1, complete.** Dispatch with perfect foresight, so the LP savings are an upper bound.
-> Why the project stops here: see [Why there is no v2](#why-there-is-no-v2).
+> **Status: v1.1 is done; now v1.2 is in development** (see the [Roadmap](#roadmap)).
+> Dispatch with perfect foresight, so the LP savings are an upper bound.
 
 **Same battery, different control: with battery wear priced in, rule-based peak shaving saves
 €461/year, while optimization saves up to €5,304 (upper bound), mostly by shifting energy to
@@ -165,6 +165,25 @@ Battery wear (€0.04/kWh discharged) is counted as a separate cost component; s
   less in practice (NET-9). Simultaneous charging and discharging at negative prices is measured
   but not excluded (BAT-8, ≤ €8/year).
 
+## Roadmap
+
+The project continues. Each version changes the model and is tagged when done; the work is tracked
+in the [milestones](https://github.com/Wout-code/bess-office/milestones). The order is deliberate:
+first the model itself (grid connection, losses), then new control strategies, so that those are
+implemented and tuned once, on the final model.
+
+- **v1.2 – Grid connection.** PV is curtailed when exporting does not pay, export earns a
+  realistic feed-in price (NET-9), and import is capped at the contracted capacity. Two findings
+  are re-checked: where the LP's savings come from, and why its peak rises in winter.
+- **v1.3 – Losses.** The battery's own power consumption, and whether the efficiency should depend
+  on power.
+- **v1.4 – Sungrow strategies.** The control strategies from the Sungrow EMS300CP manual,
+  implemented as documented: a baseline from a real EMS.
+- **v1.5 – Tuning, tested on 2024.** The Sungrow strategies tuned on 2023, then run on 2024
+  without changes, next to the original versions. Ends with a comparison of all strategies.
+- **v2.0 – Rolling horizon.** The LP plans over a moving window instead of the whole year at once,
+  like a real controller (TIME-2).
+
 ## Data
 
 The input data for the 2023 reference case is included in `data/raw/`, so the model runs without
@@ -194,9 +213,9 @@ uv run pytest -m slow  # checks the 2023 results in this README (~25 s)
 
 `main.py` takes about 2 minutes. The plots open in a window; close them to let the script finish.
 
-## Why there is no v2
+## Why forecasting is not the next step
 
-v2 would replace perfect foresight with dispatch on forecasts. I first measured
+An obvious next step would be to replace perfect foresight with dispatch on forecasts. I first measured
 how predictable the inputs are, using naive forecasts that copy an earlier value
 (`scripts/forecast_error.py`, mean absolute error / mean):
 
@@ -209,14 +228,14 @@ how predictable the inputs are, using naive forecasts that copy an earlier value
 The load is a standard profile (DATA-7), smoother than a real building, so its
 low forecast error would not carry over to a real office. Prices need no
 forecast within the day-ahead window, but that window covers only 11–35 h, so
-the optimizer cannot value a full battery at its end. That is an open question
-for a rolling LP, not for forecasting.
+the optimizer cannot value a full battery at its end. That is a question for
+the rolling-horizon LP (v2.0), not for forecasting.
 
 PV is where forecasting could add value: the naive error is large, and a
 weather-based forecast would do better. But forecasting pays off more where
-errors cost money directly, as in the imbalance market. My next project
-simulates a balance responsible party (BRP) on a Raspberry Pi, acting on Dutch
-imbalance prices.
+errors cost money directly, as in the imbalance market. That is the subject of
+a separate project: a simulation of a balance responsible party (BRP) on a
+Raspberry Pi, acting on Dutch imbalance prices.
 
 ## How this project was built
 
