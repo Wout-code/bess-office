@@ -166,12 +166,12 @@ Battery wear (€0.04/kWh discharged) is counted as a separate cost component; s
   but not excluded (BAT-8, ≤ €8/year).
 
 ## Roadmap
-
+ 
 The project continues. Each version changes the model and is tagged when done; the work is tracked
 in the [milestones](https://github.com/Wout-code/bess-office/milestones). The order is deliberate:
 first the model itself (grid connection, losses), then new control strategies, so that those are
 implemented and tuned once, on the final model.
-
+ 
 - **v1.2 – Grid connection.** PV is curtailed when exporting does not pay, export earns a
   realistic feed-in price (NET-9), and import is capped at the contracted capacity. Two findings
   are re-checked: where the LP's savings come from, and why its peak rises in winter.
@@ -180,9 +180,12 @@ implemented and tuned once, on the final model.
 - **v1.4 – Sungrow strategies.** The control strategies from the Sungrow EMS300CP manual,
   implemented as documented: a baseline from a real EMS.
 - **v1.5 – Tuning, tested on 2024.** The Sungrow strategies tuned on 2023, then run on 2024
-  without changes, next to the original versions. Ends with a comparison of all strategies.
+  without changes, next to the original versions. Ends with a comparison of the rule-based
+  strategies (RBC and Sungrow, original and tuned) against the LP upper bound.
 - **v2.0 – Rolling horizon.** The LP plans over a moving window instead of the whole year at once,
-  like a real controller (TIME-2).
+  like a real controller (TIME-2). This is the realistic benchmark; the final comparison of all
+  strategies is made here.
+
 
 ## Data
 
