@@ -1,7 +1,7 @@
 # Findings
 
-Background to one of the findings in the [README](../README.md): how it was checked, with the
-data behind it. The script that reproduces the numbers is named in the section.
+Background to findings in the [README](../README.md): how each was checked, with the data
+behind it. The script that reproduces the numbers is named in each section.
 
 ---
 
@@ -138,3 +138,47 @@ The RBC's single threshold is set by the winter: at 52 kW it already held its
 threshold in April–August, but not in winter, so the scan picks 72 kW for the
 whole year. A separate threshold per season would probably keep most of the
 summer savings.
+
+---
+
+## 2 July: why the RBC exports at a negative price
+
+The dispatch figure of two example days comes from `main.py`
+(`results/dispatch_days.png`, see [step 3](#step-3-what-the-lp-does-on-one-day)
+for 5 January). 2 July 2023 has the lowest price of the year, −500 EUR/MWh.
+
+- The LP starts the day nearly empty and charges during the negative prices
+  around midday, then discharges in the evening when prices are positive again.
+- The RBC keeps its battery full for the next peak, so it cannot take the PV
+  surplus and the building exports it at a negative price.
+
+The LP knows the negative prices are coming and keeps room for them; the RBC
+does not look at prices (ARCH-1).
+
+---
+
+## Why forecasting is not the next step
+
+Script: [`scripts/forecast_error.py`](../scripts/forecast_error.py).
+
+An obvious next step would be to replace perfect foresight with dispatch on
+forecasts. I first measured how predictable the inputs are, using naive
+forecasts that copy an earlier value (mean absolute error / mean):
+
+| Input | Forecast | Error |
+|---|---|---|
+| Load | same quarter-hour last week | 5.2% |
+| Load | same time yesterday | 8.5% |
+| PV | same time yesterday | 47.0% |
+
+The load is a standard profile (DATA-7), smoother than a real building, so its
+low forecast error would not carry over to a real office. Prices need no
+forecast within the day-ahead window, but that window covers only 11–35 h, so
+the optimizer cannot value a full battery at its end. That is a question for
+the rolling-horizon LP (v2.0), not for forecasting.
+
+PV is where forecasting could add value: the naive error is large, and a
+weather-based forecast would do better. But forecasting pays off more where
+errors cost money directly, as in the imbalance market. That is the subject of
+a separate project: a simulation of a balance responsible party (BRP) on a
+Raspberry Pi, acting on Dutch imbalance prices.

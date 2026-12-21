@@ -90,8 +90,9 @@ check the matching comment in the code.
   battery could in principle cover the full peak. Capacity is about 17% of the
   average daily consumption (1,418 kWh/day); no further sizing optimization was
   done.
-- Round-trip efficiency and usable SoC range are not stated in the datasheet.
-  The model uses typical LFP values: 90% round-trip and SoC 10–95%. Price and
+- Round-trip efficiency and usable SoC range are not stated in the datasheet;
+  the manufacturer said they depend on the application. The model uses typical
+  LFP values: 90% round-trip and SoC 10–95%. Price and
   availability are not verified. Manufacturer cycle life: ≥ 6,000 cycles,
   without stated test conditions (see BAT-3).
 

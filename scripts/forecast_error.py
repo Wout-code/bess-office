@@ -1,4 +1,4 @@
-"""Naive forecast error of load and PV, for 'Why forecasting is not the next step' in the README."""
+"""Naive forecast error of load and PV, for 'Why forecasting is not the next step' in docs/findings.md."""
 
 from bess_office.inputs import load_inputs
 
