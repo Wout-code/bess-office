@@ -1,7 +1,7 @@
 # Lessons learned
 
 Mistakes I made while building this model, how I found them, and what I do
-differently now.
+differently now. The last section is about working with AI.
 
 ## An explanation that was incomplete
 
@@ -77,3 +77,26 @@ the code with Claude.
 **What I do now.** Before I start, I name the parts that will change and give
 each one an interface (`Protocol` or `ABC`), so a new version is a new class,
 not an edit to existing code.
+
+## What I learned about working with AI
+
+- **It is not always up to date.** It does not always know the current rules
+  or the latest API versions.
+- **It states things too firmly.** It finds one example online and then
+  presents it as the way it should be done.
+- **It gives numbers without a source.** It will say 30% or 50% without
+  explaining where the figure comes from, and when I asked, the number did not
+  always hold.
+- **It makes assumptions without making clear that they are assumptions.**
+- **It sometimes writes too much code and too many tests for what is needed.**
+- **Its writing reads badly.** It is too compact and sometimes puts the
+  emphasis on the wrong things. What it writes, for example in an assumption,
+  often points in the right direction, but is still wrong.
+- **Tunnel vision: it stays inside the frame I give it.** It answers the
+  question as I asked it, but rarely asks whether it is the right question.
+  If I ask "how do I do X", it explains how to do X. It does not say that Y
+  would make more sense. Once it has chosen an approach, it keeps building on
+  it and refining it, instead of stepping back to check whether the direction
+  is still right. Alternatives come up only when I ask for them explicitly. Part of this is me
+  because a narrow question gives a narrow answer.
+  
