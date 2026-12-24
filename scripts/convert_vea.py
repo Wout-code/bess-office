@@ -7,7 +7,7 @@ Layout: one column per site (id as text), one row per quarter-hour, index in
 Europe/Amsterdam (csv's are in fixed UTC+1, see INDEX). The csv's are left in
 place. Exploration only: nothing here is part of the model in src/.
 
-Run from the repo root:  uv run python notebooks/omzetten.py
+Run from the repo root:  uv run python scripts/convert_vea.py
 """
 
 from pathlib import Path
