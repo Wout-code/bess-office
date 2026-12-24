@@ -3,8 +3,9 @@
 - load_profiles_tabsep.csv -> load_profiles.parquet (float32, kW)
 - hlt_profiles_tabsep.csv  -> hlt_profiles.parquet  (int8, 1 = high-load time)
 
-Layout: one column per site (id as text), one row per quarter-hour. The csv's
-are left in place. Exploration only: nothing here is part of the model in src/.
+Layout: one column per site (id as text), one row per quarter-hour, index in
+Europe/Amsterdam (csv's are in fixed UTC+1, see INDEX). The csv's are left in
+place. Exploration only: nothing here is part of the model in src/.
 
 Run from the repo root:  uv run python notebooks/omzetten.py
 """
@@ -19,9 +20,20 @@ N_SITES = 5359
 N_QUARTERS = 35136  # 2016 is een schrikkeljaar: 366 x 96
 CHUNK_ROWS = 250  # bedrijven per stuk bij het lezen van de csv
 
-# Tijdzone staat nog niet vast (Duitse kloktijd of UTC?), daarom bewust zonder
-# tijdzone. 35.136 kwartieren = precies 366 x 96, dus geen klokwissel in de index.
-INDEX = pd.date_range("2016-01-01 00:00", periods=N_QUARTERS, freq="15min", name="time")
+# Tijdzone: de csv's staan het hele jaar in wintertijd (UTC+1), zonder klokwissel. Gevonden door:
+# - load: op 27 maart begint de werkdag in de data een uur eerder, op 30 oktober weer een uur
+#   later (bij ~96% van de bedrijven met een duidelijk dagprofiel). Dus een vaste tijd.
+# - hlt: de vensters verspringen op dezelfde dagen, ook precies een uur. Dus dezelfde tijd als load.
+# - UTC+1 en niet UTC: de wintervensters rond postcode 31-33 en 37 zijn op het kwartier gelijk aan
+#   die van Westfalen Weser Netz voor 2016 (MS 10:30-16:00 en 16:15-18:00 kloktijd,
+#   https://www.ww-netz.com/fileadmin/WWN/Wir/Unternehmen/Netzdaten/Strom/Netzentgelte/HLZF_2016.pdf).
+#   Voor load: de middagdip ligt in de winter rond 12:15, en verlichting volgt de zon bij UTC+1.
+# Daarom eerst vastleggen als UTC+1 (heet "Etc/GMT-1", met omgekeerd teken) en dan omrekenen naar
+# lokale tijd. Duitsland en Nederland hebben dezelfde klok. 27 maart heeft nu 92 kwartieren en
+# 30 oktober 100; het totaal blijft 366 x 96.
+INDEX = pd.date_range("2016-01-01 00:00", periods=N_QUARTERS, freq="15min", tz="Etc/GMT-1", name="time").tz_convert(
+    "Europe/Amsterdam"
+)
 
 
 def read_chunks(csv: Path):
