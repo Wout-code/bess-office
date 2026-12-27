@@ -81,9 +81,9 @@ the plots.
   RBC's 72 kW so it can charge from the grid every night at low prices; that pays off when there
   is no PV to charge from, not because price spreads are larger then
   ([how this was found](docs/findings.md#why-the-lps-peak-rises-in-winter)).
-  - **The RBC keeps the battery full for peaks, so it stores no PV.** The share of PV used on site
-    stays at 78.3%, the same as without a battery; with the self-consumption strategy it is 92.9%. The
-    LP weighs both uses of the battery in euros per timestep.
+- **The RBC keeps the battery full for peaks, so it stores no PV.** The share of PV used on site
+  stays at 78.3%, the same as without a battery; with the self-consumption strategy it is 92.9%. The
+  LP weighs both uses of the battery in euros per timestep.
 
 ## Limitations
 
@@ -93,11 +93,10 @@ the plots.
   for the LP. It is left out because lowering the GTV is a contract decision with risk (NET-8).
 - **No curtailment and no import limit:** PV is never switched off, so surplus that is not stored is
   exported even at negative prices, and import is not capped at the contracted capacity (NET-3).
-- **Export at the full day-ahead price:** large consumers are usually paid less, so export, and with it
-  a larger PV system, is overvalued (NET-9).
+- **Export at the full day-ahead price:** large consumers are usually paid less for the electricity
+  they export, so the model overestimates export revenue. Storing PV instead of exporting it is
+  therefore probably worth more than shown here (NET-9).
 - **One price year, in-sample:** not tested whether other years turn out higher or lower (NET-4).
-- **Dynamic (day-ahead) contract assumed:** behind a fixed-price contract the arbitrage does not
-  apply (NET-7).
 - **Smoothed consumption profile:** an average of many buildings, so the value of peak reduction
   is probably underestimated (DATA-7).
 
@@ -118,7 +117,7 @@ product, the Boltainer BOLT-241; its efficiency and SoC limits are typical LFP v
 | Building | 4,500 m² office, 517.5 MWh/year, peak demand 99.4 kW |
 | PV | 190 kWp, south, 12° → 186.6 MWh/year |
 | Battery | Boltainer BOLT-241: 241 kWh / 99 kW, 90% round-trip efficiency (loss applied on charging), SoC 10–95% |
-| Prices | ENTSO-E day-ahead NL 2023 |
+| Prices | ENTSO-E day-ahead NL 2023; assumes a dynamic contract, so the arbitrage does not apply to a fixed-price contract (NET-7) |
 | Tariffs | transport €0.0226/kWh, monthly peak €3.57/kW, energy tax (energiebelasting) €0.03735/kWh (marginal bracket, 2026 rate); GTV (contracted grid capacity) €3.74/kW not modeled (NET-8) |
 | Battery wear | €0.04 per kWh discharged (BAT-10) |
 
@@ -171,18 +170,16 @@ more than peak shaving at every wear cost in the table: from €3,179 (free wear
 
 ## What comes next
 
-**Does one control strategy work for many companies, or must it be tuned for each one?**
+I am not developing this model any further. There is still plenty to improve (see
+[Limitations](#limitations)), but the load is a standard profile for one hypothetical office,
+smoother than a real building (DATA-7). I would rather put that work into a model with measured data.
 
-This model cannot answer that, and its data does not justify making it more complex. The load is a
-standard profile for one hypothetical office, smoother than a real building (DATA-7). More detail in
-the model would make the results look more precise, not more reliable.
-
-The follow-up project, [one-ems-fits-all](https://github.com/Wout-code/one-ems-fits-all), therefore
-uses measured quarter-hourly data from a selection of German company sites
-([VEA dataset](https://zenodo.org/records/13910298)). It will test:
-
-- control strategies from a commercial energy management system (Sungrow EMS300CP);
-- possibly a rolling-horizon LP, which plans ahead without knowing the whole year.
+That is why I started [one-ems-fits-all](https://github.com/Wout-code/one-ems-fits-all), which uses
+quarter-hourly measurements from German company sites
+([VEA dataset](https://zenodo.org/records/13910298)). There I want to find out **whether one control
+strategy works for many companies, or has to be tuned for each one**. I will test strategies from a
+commercial energy management system (Sungrow EMS300CP), and possibly a rolling-horizon LP that plans
+ahead without knowing the whole year.
 
 ## Running
 
