@@ -169,9 +169,8 @@ saves more at every wear cost in the table: from €3,179 (free wear) to €1,70
 This model cannot answer that. It covers a single office, with a standard load profile that is
 smoother than a real building (DATA-7).
 
-<!-- TODO: link to the ems-scalability repository once it is public -->
-The follow-up project, `ems-scalability`, uses measured quarter-hourly data from 5,359 German
-company sites ([VEA dataset](https://zenodo.org/records/13910298)). It will test:
+The follow-up project, [one-ems-fits-all](https://github.com/Wout-code/one-ems-fits-all), uses
+measured quarter-hourly data from 5,359 German company sites ([VEA dataset](https://zenodo.org/records/13910298)). It will test:
 
 - control strategies from a commercial energy management system (Sungrow EMS300CP);
 - possibly a rolling-horizon LP, which plans ahead without knowing the whole year.

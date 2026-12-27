@@ -175,7 +175,7 @@ The load is a standard profile (DATA-7), smoother than a real building, so its
 low forecast error would not carry over to a real office. Prices need no
 forecast within the day-ahead window, but that window covers only 11–35 h, so
 the optimizer cannot value a full battery at its end. That is a question for
-the rolling-horizon LP (v2.0), not for forecasting.
+a rolling-horizon LP, not for forecasting.
 
 PV is where forecasting could add value: the naive error is large, and a
 weather-based forecast would do better. But forecasting pays off more where
