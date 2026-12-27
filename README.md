@@ -4,8 +4,9 @@ An open, transparent model for operating a battery in an SME office building: ru
 shaving versus LP optimization, on a full year of public data. An independent side project, not
 part of my study program.
 
-> **Status:** finished (v1.1). A follow-up project tests whether battery control strategies also
-> work across many different companies: see [What comes next](#what-comes-next).
+> **Status:** finished (v1.1). The follow-up project,
+> [one-ems-fits-all](https://github.com/Wout-code/one-ems-fits-all), tests whether battery control
+> strategies also work across many different companies.
 
 ## Results (2023)
 
@@ -22,9 +23,14 @@ At quarter-hour resolution over 2023, the model compares:
 
 Codes like (BAT-10) refer to the assumptions in [assumptions.md](docs/assumptions.md): DATA (input
 data), BAT (battery), TIME (time and foresight), NET (grid and market), ARCH (model structure).
-Net cost is energy + transport + energy tax + monthly peak + battery wear (€0.04 per kWh
-discharged, BAT-10) − export revenue; costs that are the same in every scenario are left out
-(NET-5, NET-8), so absolute costs are understated but the savings are not.
+
+The strategies are compared on annual net cost:
+
+> **Net cost** = energy + transport + energy tax + monthly peak + battery wear − export revenue
+
+Battery wear is €0.04 per kWh discharged (BAT-10). The savings are the net cost without a battery
+minus the net cost with one. Costs that are the same in every scenario are left out (NET-5, NET-8):
+this makes the absolute costs too low, but does not affect the savings.
 
 | | No battery | RBC (72 kW) | LP |
 |---|---:|---:|---:|
@@ -40,10 +46,10 @@ installation, grid connection, EMS), and those costs are not public and depend o
 project. The ~€200/kWh behind the wear cost (BAT-10) is an estimate for the hardware only, and
 since wear is already in the savings, investment ÷ savings would count part of the battery twice.
 
-**A threshold of 0 kW saves more than peak shaving: €2,194/year.** The scan starts at 50 kW, so it
-misses this. At 0 kW the rule no longer shaves peaks: it only stores PV surplus and uses it as soon
-as the building needs it (self-consumption). This was a separate run; it is not in the table, the
-plots or `main.py`.
+**The RBC here is peak shaving only.** A simpler strategy, self-consumption, saves more: €2,194/year.
+It stores PV surplus and uses it as soon as the building needs it, instead of keeping the battery
+full for peaks. It does not lower the annual peak. It was run separately and is not in the table or
+the plots.
 
 ![Savings per component versus no battery](results/savings_breakdown.png)
 
@@ -61,9 +67,9 @@ plots or `main.py`.
 ## Findings
 
 - **The control strategy makes the difference.** Most of the gap between RBC and LP is arbitrage,
-  which the RBC does not attempt: it never looks at prices (ARCH-1). Using the same rule for
-  self-consumption (0 kW) closes ~€1,700 of the ~€4,800 gap. A price-aware rule might close more;
-  that is not tested.
+  which the RBC does not attempt: it never looks at prices (ARCH-1). Self-consumption instead
+  of peak shaving closes ~€1,700 of the ~€4,800 gap. A price-aware rule might close more; that is
+  not tested.
 - **The LP's value lies mostly in shifting energy, not in peak reduction.** Of its savings, ~€5,300
   comes from day-ahead energy (cheaper import minus lost export revenue) and ~€1,000 from the monthly
   peak. The peak tariff is only ~6% of the annual cost without a battery, against ~60% for
@@ -75,9 +81,9 @@ plots or `main.py`.
   RBC's 72 kW so it can charge from the grid every night at low prices; that pays off when there
   is no PV to charge from, not because price spreads are larger then
   ([how this was found](docs/findings.md#why-the-lps-peak-rises-in-winter)).
-- **At 72 kW the RBC keeps the battery full for peaks, so it stores no PV.** Self-consumption stays
-  at 78.3%, the same as without a battery (at 0 kW it is 92.9%); the LP weighs both uses of
-  the battery in euros per timestep.
+  - **The RBC keeps the battery full for peaks, so it stores no PV.** The share of PV used on site
+    stays at 78.3%, the same as without a battery; with the self-consumption strategy it is 92.9%. The
+    LP weighs both uses of the battery in euros per timestep.
 
 ## Limitations
 
@@ -145,8 +151,9 @@ table below repeats the run for other wear costs:
 - €0.06/kWh: stress case, e.g. a cycle life of 4,000 instead of 6,000 cycles.
 
 For each wear cost the LP is solved again, and the RBC threshold is chosen again with the same
-scan from 50 to 98 kW (lowest annual net cost, including wear at that cost). A threshold of 0 kW
-saves more at every wear cost in the table: from €3,179 (free wear) to €1,701 (€0.06/kWh).
+scan from 50 to 98 kW (lowest annual net cost, including wear at that cost). Self-consumption saves
+more than peak shaving at every wear cost in the table: from €3,179 (free wear) to €1,701
+(€0.06/kWh).
 
 | Degradation cost | RBC threshold | Savings RBC | Savings LP | LP cycles/year |
 |---:|---:|---:|---:|---:|
@@ -155,9 +162,9 @@ saves more at every wear cost in the table: from €3,179 (free wear) to €1,70
 | **€0.04/kWh (base case)** | **72 kW** | **€461** | **€5,304** | **268** |
 | €0.06/kWh (stress) | 72 kW | €330 | €4,313 | 218 |
 
-- **The RBC threshold jumps from 52 to 72 kW once wear is priced.** At 52 kW an office's broad
-  winter peak empties the battery before the end of the working day, so the threshold holds only
-  in April–August while the battery cycles far more; at 72 kW it holds in every month.
+- **The RBC threshold jumps from 52 to 72 kW between €0.02 and €0.04/kWh.** At 52 kW an
+  office's broad winter peak empties the battery before the end of the working day, so the threshold
+  holds only in April–August while the battery cycles far more; at 72 kW it holds in every month.
 - **The LP adapts to wear cost better than the RBC.** It drops exactly the cycles that earn less
   than the wear they cause, so it keeps a larger share of its savings; the RBC can only raise its
   threshold.
@@ -166,11 +173,13 @@ saves more at every wear cost in the table: from €3,179 (free wear) to €1,70
 
 **Does one control strategy work for many companies, or must it be tuned for each one?**
 
-This model cannot answer that. It covers a single office, with a standard load profile that is
-smoother than a real building (DATA-7).
+This model cannot answer that, and its data does not justify making it more complex. The load is a
+standard profile for one hypothetical office, smoother than a real building (DATA-7). More detail in
+the model would make the results look more precise, not more reliable.
 
-The follow-up project, [one-ems-fits-all](https://github.com/Wout-code/one-ems-fits-all), uses
-measured quarter-hourly data from 5,359 German company sites ([VEA dataset](https://zenodo.org/records/13910298)). It will test:
+The follow-up project, [one-ems-fits-all](https://github.com/Wout-code/one-ems-fits-all), therefore
+uses measured quarter-hourly data from a selection of German company sites
+([VEA dataset](https://zenodo.org/records/13910298)). It will test:
 
 - control strategies from a commercial energy management system (Sungrow EMS300CP);
 - possibly a rolling-horizon LP, which plans ahead without knowing the whole year.
@@ -184,7 +193,7 @@ HiGHS solver, are installed by `uv sync`.
 uv sync
 uv run main.py         # no battery, RBC, LP + degradation sensitivity → costs + plots
 uv run pytest          # fast tests
-uv run pytest -m slow  # checks the 2023 results in this README (~25 s)
+uv run pytest -m slow  # checks the 2023 savings of the RBC and the LP (~25 s)
 ```
 
 `main.py` takes about 2 minutes. The plots open in a window; close them to let the script finish.
