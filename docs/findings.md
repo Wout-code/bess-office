@@ -179,6 +179,4 @@ the rolling-horizon LP (v2.0), not for forecasting.
 
 PV is where forecasting could add value: the naive error is large, and a
 weather-based forecast would do better. But forecasting pays off more where
-errors cost money directly, as in the imbalance market. That is the subject of
-a separate project: a simulation of a balance responsible party (BRP) on a
-Raspberry Pi, acting on Dutch imbalance prices.
+errors cost money directly, as in the imbalance market.

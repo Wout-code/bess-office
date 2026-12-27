@@ -4,8 +4,8 @@ An open, transparent model for operating a battery in an SME office building: ru
 shaving versus LP optimization, on a full year of public data. An independent side project, not
 part of my study program.
 
-> **Status: v1.1 is done; now v1.2 is in development** (see the [Roadmap](#roadmap)).
-> Dispatch with perfect foresight, so the LP savings are an upper bound.
+> **Status:** finished (v1.1). A follow-up project tests whether battery control strategies also
+> work across many different companies: see [What comes next](#what-comes-next).
 
 ## Results (2023)
 
@@ -16,7 +16,8 @@ cheaper hours.**
 At quarter-hour resolution over 2023, the model compares:
 
 - **no battery**: the reference;
-- **RBC** (rule-based control): peak shaving with grid charging, with the threshold chosen for the lowest annual cost;
+- **RBC** (rule-based control): peak shaving with grid charging, using the threshold between
+  50 and 98 kW with the lowest annual cost;
 - **LP**: linear optimization (Pyomo + HiGHS) that minimizes all cost components simultaneously.
 
 Codes like (BAT-10) refer to the assumptions in [assumptions.md](docs/assumptions.md): DATA (input
@@ -39,6 +40,11 @@ installation, grid connection, EMS), and those costs are not public and depend o
 project. The ~€200/kWh behind the wear cost (BAT-10) is an estimate for the hardware only, and
 since wear is already in the savings, investment ÷ savings would count part of the battery twice.
 
+**A threshold of 0 kW saves more than peak shaving: €2,194/year.** The scan starts at 50 kW, so it
+misses this. At 0 kW the rule no longer shaves peaks: it only stores PV surplus and uses it as soon
+as the building needs it (self-consumption). This was a separate run; it is not in the table, the
+plots or `main.py`.
+
 ![Savings per component versus no battery](results/savings_breakdown.png)
 
 ### Dispatch on two example days
@@ -55,12 +61,13 @@ since wear is already in the savings, investment ÷ savings would count part of 
 ## Findings
 
 - **The control strategy makes the difference.** Most of the gap between RBC and LP is arbitrage,
-  which the RBC does not attempt: it never looks at prices (ARCH-1). A price-aware rule would close
-  part of the gap; how much is not tested.
-- **The LP's value lies mostly in shifting energy, not in peak reduction.** Of its savings, ~€5,800
-  comes from day-ahead energy and ~€1,000 from the monthly peak. The peak tariff is only ~6% of the
-  annual cost without a battery, against ~60% for electricity bought, so even eliminating all peak
-  costs would save at most €3,776/year.
+  which the RBC does not attempt: it never looks at prices (ARCH-1). Using the same rule for
+  self-consumption (0 kW) closes ~€1,700 of the ~€4,800 gap. A price-aware rule might close more;
+  that is not tested.
+- **The LP's value lies mostly in shifting energy, not in peak reduction.** Of its savings, ~€5,300
+  comes from day-ahead energy (cheaper import minus lost export revenue) and ~€1,000 from the monthly
+  peak. The peak tariff is only ~6% of the annual cost without a battery, against ~60% for
+  electricity bought, so even eliminating all peak costs would save at most €3,776/year.
 
   ![Annual cost per component](results/cost_breakdown.png)
 
@@ -68,9 +75,9 @@ since wear is already in the savings, investment ÷ savings would count part of 
   RBC's 72 kW so it can charge from the grid every night at low prices; that pays off when there
   is no PV to charge from, not because price spreads are larger then
   ([how this was found](docs/findings.md#why-the-lps-peak-rises-in-winter)).
-- **The RBC keeps the battery full for peaks, so it stores no PV.** Self-consumption stays at
-  78.3%, the same as without a battery; the LP weighs both uses of the battery in euros per
-  timestep.
+- **At 72 kW the RBC keeps the battery full for peaks, so it stores no PV.** Self-consumption stays
+  at 78.3%, the same as without a battery (at 0 kW it is 92.9%); the LP weighs both uses of
+  the battery in euros per timestep.
 
 ## Limitations
 
@@ -78,6 +85,10 @@ since wear is already in the savings, investment ÷ savings would count part of 
 - **GTV (contracted grid capacity) not modeled:** a lower annual peak would allow contracting less
   capacity, worth roughly €1,100/year for the RBC, more than its modeled savings, and €530/year
   for the LP. It is left out because lowering the GTV is a contract decision with risk (NET-8).
+- **No curtailment and no import limit:** PV is never switched off, so surplus that is not stored is
+  exported even at negative prices, and import is not capped at the contracted capacity (NET-3).
+- **Export at the full day-ahead price:** large consumers are usually paid less, so export, and with it
+  a larger PV system, is overvalued (NET-9).
 - **One price year, in-sample:** not tested whether other years turn out higher or lower (NET-4).
 - **Dynamic (day-ahead) contract assumed:** behind a fixed-price contract the arbitrage does not
   apply (NET-7).
@@ -134,7 +145,8 @@ table below repeats the run for other wear costs:
 - €0.06/kWh: stress case, e.g. a cycle life of 4,000 instead of 6,000 cycles.
 
 For each wear cost the LP is solved again, and the RBC threshold is chosen again with the same
-scan (lowest annual net cost, including wear at that cost).
+scan from 50 to 98 kW (lowest annual net cost, including wear at that cost). A threshold of 0 kW
+saves more at every wear cost in the table: from €3,179 (free wear) to €1,701 (€0.06/kWh).
 
 | Degradation cost | RBC threshold | Savings RBC | Savings LP | LP cycles/year |
 |---:|---:|---:|---:|---:|
@@ -150,29 +162,19 @@ scan (lowest annual net cost, including wear at that cost).
   than the wear they cause, so it keeps a larger share of its savings; the RBC can only raise its
   threshold.
 
-## Roadmap
+## What comes next
 
-The project continues. Each version changes the model and is tagged when done; the work is tracked
-in the [milestones](https://github.com/Wout-code/bess-office/milestones). The order is deliberate:
-first the model itself (grid connection, losses), then new control strategies, so that those are
-implemented and tuned once, on the final model.
+**Does one control strategy work for many companies, or must it be tuned for each one?**
 
-- **v1.2 – Grid connection.** PV is curtailed when exporting does not pay, export earns a
-  realistic feed-in price (NET-9), and import is capped at the contracted capacity. Two findings
-  are re-checked: where the LP's savings come from, and why its peak rises in winter.
-- **v1.3 – Losses.** The battery's own power consumption, and whether the efficiency should depend
-  on power.
-- **v1.4 – Sungrow strategies.** The control strategies from the Sungrow EMS300CP manual,
-  implemented as documented: a baseline from a real EMS.
-- **v1.5 – Tuning, tested on 2024.** The Sungrow strategies tuned on 2023, then run on 2024
-  without changes, next to the original versions. Ends with a comparison of the rule-based
-  strategies (RBC and Sungrow, original and tuned) against the LP upper bound.
-- **v2.0 – Rolling horizon.** The LP plans over a moving window instead of the whole year at once,
-  like a real controller (TIME-2). This is the realistic benchmark; the final comparison of all
-  strategies is made here.
+This model cannot answer that. It covers a single office, with a standard load profile that is
+smoother than a real building (DATA-7).
 
-Forecast-based dispatch is not planned
-([why](docs/findings.md#why-forecasting-is-not-the-next-step)).
+<!-- TODO: link to the ems-scalability repository once it is public -->
+The follow-up project, `ems-scalability`, uses measured quarter-hourly data from 5,359 German
+company sites ([VEA dataset](https://zenodo.org/records/13910298)). It will test:
+
+- control strategies from a commercial energy management system (Sungrow EMS300CP);
+- possibly a rolling-horizon LP, which plans ahead without knowing the whole year.
 
 ## Running
 
