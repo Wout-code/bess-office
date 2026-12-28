@@ -190,6 +190,11 @@ Both models use the same battery model.
     52 / 52 / 72 / 72 kW; savings vs. no battery RBC €1,066 / €646 / €461 /
     €330, LP €8,264 / €6,571 / €5,304 / €4,313; LP cycles per year
     486 / 358 / 268 / 218.
+- **BAT-11** — No own consumption: the electricity the battery system itself
+  uses (cooling, control electronics) is not modeled, so the savings of both
+  models are probably overestimated.
+  - The actual own consumption of the BOLT-241 is not known, so no value is
+    assumed.
 
 ---
 

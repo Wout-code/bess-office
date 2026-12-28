@@ -99,6 +99,10 @@ the plots.
 - **One price year, in-sample:** not tested whether other years turn out higher or lower (NET-4).
 - **Smoothed consumption profile:** an average of many buildings, so the value of peak reduction
   is probably underestimated (DATA-7).
+- **Battery's own consumption not modeled:** cooling and control electronics also use electricity,
+  so the savings are overestimated. This matters most for the RBC, whose savings are small (BAT-11).
+- **Constant efficiency:** in reality, inverter efficiency depends on power and is usually lower at
+  low power. The effect on the savings has not been tested (BAT-5).
 
 All other assumptions and simplifications, with their justification, are in
 [assumptions.md](docs/assumptions.md).
